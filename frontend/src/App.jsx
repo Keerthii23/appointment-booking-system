@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import Layout from './components/layout/Layout.jsx';
+import BookingPage from './pages/BookingPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -36,6 +37,13 @@ function App() {
     if (route.startsWith('#service/')) {
       const serviceId = route.replace('#service/', '');
       return <ServiceDetailsPage serviceId={serviceId} />;
+    }
+    if (route === '#book') {
+      return <BookingPage />;
+    }
+    if (route.startsWith('#book/')) {
+      const serviceId = route.replace('#book/', '');
+      return <BookingPage initialServiceId={serviceId} />;
     }
     return <HomePage />;
   };
