@@ -1,78 +1,69 @@
+import { useState, useEffect, useCallback } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
+import { getAppointments } from '../services/api.js';
 import '../styles/DashboardPage.css';
 
-const SUMMARY_STATS = [
-  { id: 'total', label: 'Total Appointments', value: 12 },
-  { id: 'upcoming', label: 'Upcoming Appointments', value: 3 },
-  { id: 'completed', label: 'Completed Appointments', value: 8 },
-  { id: 'cancelled', label: 'Cancelled Appointments', value: 1 },
-];
-
-const UPCOMING_APPOINTMENTS = [
-  {
-    id: 'apt-101',
-    service: 'General Health Check-up',
-    provider: 'Dr. Sarah Jenkins',
-    date: 'Dec 12, 2026',
-    time: '10:30 AM',
-    status: 'Confirmed',
-  },
-  {
-    id: 'apt-102',
-    service: 'Business Strategy Consultation',
-    provider: 'Alex Rivera',
-    date: 'Dec 15, 2026',
-    time: '02:00 PM',
-    status: 'Confirmed',
-  },
-  {
-    id: 'apt-103',
-    service: 'Wellness & Spa Session',
-    provider: 'Maya Lin',
-    date: 'Dec 19, 2026',
-    time: '11:15 AM',
-    status: 'Pending',
-  },
-];
-
-const RECENT_HISTORY = [
-  {
-    id: 'apt-098',
-    service: 'Dental Consultation',
-    provider: 'Dr. Kevin Patel',
-    date: 'Nov 28, 2026',
-    time: '09:00 AM',
-    status: 'Completed',
-  },
-  {
-    id: 'apt-095',
-    service: 'Home Technical Inspection',
-    provider: 'Jordan Brooks',
-    date: 'Nov 18, 2026',
-    time: '03:30 PM',
-    status: 'Completed',
-  },
-  {
-    id: 'apt-091',
-    service: 'Financial Planning Review',
-    provider: 'Elena Gomez',
-    date: 'Nov 05, 2026',
-    time: '01:00 PM',
-    status: 'Cancelled',
-  },
-];
+const UPCOMING_STATUSES = new Set(['Confirmed', 'Pending']);
+const HISTORY_STATUSES = new Set(['Completed', 'Cancelled']);
 
 function DashboardPage() {
+  const [appointments, setAppointments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchAppointments = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await getAppointments();
+      setAppointments(data);
+    } catch (err) {
+      setError(err.message || 'Unable to load appointments.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAppointments();
+  }, [fetchAppointments]);
+
+  const upcomingAppointments = appointments.filter((apt) =>
+    UPCOMING_STATUSES.has(apt.status)
+  );
+  const historyAppointments = appointments.filter((apt) =>
+    HISTORY_STATUSES.has(apt.status)
+  );
+
+  const summaryStats = [
+    { id: 'total', label: 'Total Appointments', value: appointments.length },
+    {
+      id: 'upcoming',
+      label: 'Upcoming Appointments',
+      value: upcomingAppointments.length,
+    },
+    {
+      id: 'completed',
+      label: 'Completed Appointments',
+      value: appointments.filter((apt) => apt.status === 'Completed').length,
+    },
+    {
+      id: 'cancelled',
+      label: 'Cancelled Appointments',
+      value: appointments.filter((apt) => apt.status === 'Cancelled').length,
+    },
+  ];
+
   return (
     <div className="dashboard">
       {/* Welcome & Quick Navigation */}
       <section className="dashboard-welcome">
         <div className="dashboard-welcome-text">
-          <h1>Welcome back, User!</h1>
+          <h1>Appointment Dashboard</h1>
           <p>
-            Here is an overview of your upcoming schedule and recent
-            appointments.
+            View upcoming appointments, review appointment history, and refresh
+            the latest schedule.
           </p>
         </div>
         <nav className="dashboard-nav" aria-label="Dashboard navigation">
@@ -88,13 +79,29 @@ function DashboardPage() {
           <a href="#top" className="dashboard-nav-link">
             Home
           </a>
+          <Button
+            variant="secondary"
+            onClick={fetchAppointments}
+            disabled={loading}
+          >
+            {loading ? 'Refreshing...' : 'Refresh'}
+          </Button>
         </nav>
       </section>
+
+      {error && (
+        <div className="dashboard-error-banner" role="alert">
+          <span>{error}</span>
+          <Button variant="secondary" onClick={fetchAppointments}>
+            Retry
+          </Button>
+        </div>
+      )}
 
       {/* Summary Cards */}
       <section className="dashboard-summary" aria-label="Appointment summary">
         <div className="summary-grid">
-          {SUMMARY_STATS.map((stat) => (
+          {summaryStats.map((stat) => (
             <Card key={stat.id} className="summary-card">
               <span className="summary-label">{stat.label}</span>
               <strong className="summary-value">{stat.value}</strong>
@@ -107,49 +114,92 @@ function DashboardPage() {
       <section id="upcoming-appointments" className="dashboard-section">
         <div className="dashboard-section-header">
           <h2>Upcoming Appointments</h2>
-          <Button variant="primary">Book New Appointment</Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              window.location.hash = '#book';
+            }}
+          >
+            Book New Appointment
+          </Button>
         </div>
-        <div className="appointments-list">
-          {UPCOMING_APPOINTMENTS.map((apt) => (
-            <Card key={apt.id} className="appointment-card">
-              <div className="appointment-info">
-                <h3>{apt.service}</h3>
-                <p className="appointment-meta">
-                  With {apt.provider} &middot; {apt.date} at {apt.time}
-                </p>
-              </div>
-              <span
-                className={`status-badge status-${apt.status.toLowerCase()}`}
-              >
-                {apt.status}
-              </span>
-            </Card>
-          ))}
-        </div>
+
+        {loading ? (
+          <Card className="dashboard-state-card">
+            <p className="dashboard-state-message">
+              Loading upcoming appointments...
+            </p>
+          </Card>
+        ) : upcomingAppointments.length === 0 ? (
+          <Card className="dashboard-state-card">
+            <p className="dashboard-state-message">
+              No upcoming appointments found.
+            </p>
+          </Card>
+        ) : (
+          <div className="appointments-list">
+            {upcomingAppointments.map((apt) => (
+              <Card key={apt._id || apt.id} className="appointment-card">
+                <div className="appointment-info">
+                  <h3>{apt.serviceName}</h3>
+                  <p className="appointment-meta">
+                    {apt.customerName} &middot; {apt.appointmentDate} at{' '}
+                    {apt.appointmentTime}
+                  </p>
+                </div>
+                <span
+                  className={`status-badge status-${(
+                    apt.status || 'Confirmed'
+                  ).toLowerCase()}`}
+                >
+                  {apt.status || 'Confirmed'}
+                </span>
+              </Card>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* Recent Appointment History */}
+      {/* Appointment History */}
       <section id="recent-history" className="dashboard-section">
         <div className="dashboard-section-header">
-          <h2>Recent Appointment History</h2>
+          <h2>Appointment History</h2>
         </div>
-        <div className="appointments-list">
-          {RECENT_HISTORY.map((apt) => (
-            <Card key={apt.id} className="appointment-card">
-              <div className="appointment-info">
-                <h3>{apt.service}</h3>
-                <p className="appointment-meta">
-                  With {apt.provider} &middot; {apt.date} at {apt.time}
-                </p>
-              </div>
-              <span
-                className={`status-badge status-${apt.status.toLowerCase()}`}
-              >
-                {apt.status}
-              </span>
-            </Card>
-          ))}
-        </div>
+
+        {loading ? (
+          <Card className="dashboard-state-card">
+            <p className="dashboard-state-message">
+              Loading appointment history...
+            </p>
+          </Card>
+        ) : historyAppointments.length === 0 ? (
+          <Card className="dashboard-state-card">
+            <p className="dashboard-state-message">
+              No past appointments in history yet.
+            </p>
+          </Card>
+        ) : (
+          <div className="appointments-list">
+            {historyAppointments.map((apt) => (
+              <Card key={apt._id || apt.id} className="appointment-card">
+                <div className="appointment-info">
+                  <h3>{apt.serviceName}</h3>
+                  <p className="appointment-meta">
+                    {apt.customerName} &middot; {apt.appointmentDate} at{' '}
+                    {apt.appointmentTime}
+                  </p>
+                </div>
+                <span
+                  className={`status-badge status-${(
+                    apt.status || 'Completed'
+                  ).toLowerCase()}`}
+                >
+                  {apt.status || 'Completed'}
+                </span>
+              </Card>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
