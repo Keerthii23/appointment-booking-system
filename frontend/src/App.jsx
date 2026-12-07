@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Layout from './components/layout/Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import './styles/App.css';
 
@@ -19,6 +20,9 @@ function App() {
   const renderPage = () => {
     if (route === '#register') {
       return <RegisterPage />;
+    }
+    if (route === '#login') {
+      return <LoginPage />;
     }
     return <HomePage />;
   };
