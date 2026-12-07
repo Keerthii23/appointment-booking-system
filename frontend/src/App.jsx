@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import Layout from './components/layout/Layout.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
@@ -23,6 +24,9 @@ function App() {
     }
     if (route === '#login') {
       return <LoginPage />;
+    }
+    if (route === '#dashboard') {
+      return <DashboardPage />;
     }
     return <HomePage />;
   };
