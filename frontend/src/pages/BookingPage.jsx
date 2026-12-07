@@ -118,7 +118,7 @@ function BookingPage({ initialServiceId = '' }) {
     });
 
     try {
-      await createAppointment({
+      const response = await createAppointment({
         customerName: customer.fullName.trim(),
         email: customer.email.trim(),
         phone: customer.phone.trim(),
@@ -128,7 +128,9 @@ function BookingPage({ initialServiceId = '' }) {
         appointmentTime: selectedTime,
       });
 
+      const saved = response?.data || {};
       setConfirmedBooking({
+        referenceId: saved._id || saved.id || 'Pending Reference',
         service: selectedService,
         date: formattedDate,
         time: selectedTime,
@@ -170,6 +172,10 @@ function BookingPage({ initialServiceId = '' }) {
           <div className="confirmation-details">
             <div className="summary-row">
               <span>Service</span>
+              <strong>{confirmedBooking.referenceId}</strong>
+            </div>
+            <div className="summary-row">
+              <span>Service</span>
               <strong>{confirmedBooking.service.name}</strong>
             </div>
             <div className="summary-row">
@@ -198,7 +204,13 @@ function BookingPage({ initialServiceId = '' }) {
           </div>
 
           <div className="confirmation-actions">
-            <Button variant="primary" onClick={handleReset}>
+            <a href="#dashboard" className="back-link">
+              <Button variant="primary">Go to Dashboard</Button>
+            </a>
+            <a href="#top" className="back-link">
+              <Button variant="secondary">Return to Home</Button>
+            </a>
+            <Button variant="secondary" onClick={handleReset}>
               Book Another Appointment
             </Button>
             <a href="#services" className="back-link">
