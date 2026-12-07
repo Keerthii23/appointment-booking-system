@@ -49,7 +49,14 @@ function ServiceDetailsPage({ serviceId }) {
         </div>
 
         <div className="service-details-actions">
-          <Button variant="primary">Book Appointment</Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              window.location.hash = `#book/${service.id}`;
+            }}
+          >
+            Book Appointment
+          </Button>
           <a href="#services" className="back-link">
             <Button variant="secondary">Browse Other Services</Button>
           </a>
