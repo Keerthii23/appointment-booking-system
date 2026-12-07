@@ -3,6 +3,7 @@ import AppointmentCalendar from '../components/booking/AppointmentCalendar.jsx';
 import AvailableTimeSlots from '../components/booking/AvailableTimeSlots.jsx';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
+import { createAppointment } from '../services/api.js';
 import { SERVICES_DATA } from '../data/servicesData.js';
 import '../styles/BookingPage.css';
 
@@ -24,6 +25,8 @@ function BookingPage({ initialServiceId = '' }) {
     phone: '',
   });
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [confirmedBooking, setConfirmedBooking] = useState(null);
 
   useEffect(() => {
@@ -90,8 +93,12 @@ function BookingPage({ initialServiceId = '' }) {
     return nextErrors;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) {
+      return;
+    }
+
     const validationErrors = validate();
 
     if (Object.keys(validationErrors).length > 0) {
@@ -100,21 +107,44 @@ function BookingPage({ initialServiceId = '' }) {
     }
 
     setErrors({});
-    setConfirmedBooking({
-      service: selectedService,
-      date: selectedDate.toLocaleDateString('en-US', {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      }),
-      time: selectedTime,
-      customer: {
-        fullName: customer.fullName.trim(),
+    setSubmitError('');
+    setIsSubmitting(true);
+
+    const formattedDate = selectedDate.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    });
+
+    try {
+      await createAppointment({
+        customerName: customer.fullName.trim(),
         email: customer.email.trim(),
         phone: customer.phone.trim(),
-      },
-    });
+        serviceId: selectedService.id,
+        serviceName: selectedService.name,
+        appointmentDate: formattedDate,
+        appointmentTime: selectedTime,
+      });
+
+      setConfirmedBooking({
+        service: selectedService,
+        date: formattedDate,
+        time: selectedTime,
+        customer: {
+          fullName: customer.fullName.trim(),
+          email: customer.email.trim(),
+          phone: customer.phone.trim(),
+        },
+      });
+    } catch (error) {
+      setSubmitError(
+        error.message || 'Unable to submit booking. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -123,17 +153,18 @@ function BookingPage({ initialServiceId = '' }) {
     setSelectedTime(null);
     setCustomer({ fullName: '', email: '', phone: '' });
     setErrors({});
+    setSubmitError('');
   };
 
   if (confirmedBooking) {
     return (
       <section className="booking-confirmation-section">
         <Card className="booking-confirmation-card">
-          <span className="confirmation-badge">Booking Confirmed (Preview)</span>
+          <span className="confirmation-badge">Booking Confirmed</span>
           <h1>Your Appointment Is Scheduled</h1>
           <p>
             Thank you, <strong>{confirmedBooking.customer.fullName}</strong>.
-            Here is your sample booking confirmation:
+            Your appointment has been booked:
           </p>
 
           <div className="confirmation-details">
@@ -350,8 +381,19 @@ function BookingPage({ initialServiceId = '' }) {
               </div>
             </div>
 
-            <Button type="submit" variant="primary" className="booking-submit-btn">
-              Submit Booking
+            {submitError && (
+              <div className="booking-submit-error" role="alert">
+                {submitError}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={isSubmitting}
+              className="booking-submit-btn"
+            >
+              {isSubmitting ? 'Submitting...' : 'Submit Booking'}
             </Button>
           </Card>
         </aside>
