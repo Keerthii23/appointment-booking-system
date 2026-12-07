@@ -5,6 +5,7 @@ import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import { createAppointment } from '../services/api.js';
 import { SERVICES_DATA } from '../data/servicesData.js';
+import { validateBookingForm } from '../utils/bookingValidation.js';
 import '../styles/BookingPage.css';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -99,7 +100,12 @@ function BookingPage({ initialServiceId = '' }) {
       return;
     }
 
-    const validationErrors = validate();
+    const validationErrors = validateBookingForm({
+      selectedService,
+      selectedDate,
+      selectedTime,
+      customer,
+    });
 
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
