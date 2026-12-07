@@ -1,13 +1,29 @@
+import { useState, useEffect } from 'react';
 import Layout from './components/layout/Layout.jsx';
 import HomePage from './pages/HomePage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
 import './styles/App.css';
 
 function App() {
-  return (
-    <Layout>
-      <HomePage />
-    </Layout>
-  );
+  const [route, setRoute] = useState(() => window.location.hash || '#top');
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      setRoute(window.location.hash || '#top');
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const renderPage = () => {
+    if (route === '#register') {
+      return <RegisterPage />;
+    }
+    return <HomePage />;
+  };
+
+  return <Layout>{renderPage()}</Layout>;
 }
 
 export default App;
