@@ -4,6 +4,7 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
+import ServiceDetailsPage from './pages/ServiceDetailsPage.jsx';
 import ServicesPage from './pages/ServicesPage.jsx';
 import './styles/App.css';
 
@@ -31,6 +32,10 @@ function App() {
     }
     if (route === '#services') {
       return <ServicesPage />;
+    }
+    if (route.startsWith('#service/')) {
+      const serviceId = route.replace('#service/', '');
+      return <ServiceDetailsPage serviceId={serviceId} />;
     }
     return <HomePage />;
   };
