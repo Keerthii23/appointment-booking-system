@@ -169,3 +169,27 @@
     align-items: flex-start;
   }
 }
+
+.dashboard-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.dashboard-state-card {
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.dashboard-state-message {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

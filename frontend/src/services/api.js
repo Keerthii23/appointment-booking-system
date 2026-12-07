@@ -25,3 +25,14 @@ export const createAppointment = async (appointmentData) => {
 
   return data;
 };
+
+export const getAppointments = async () => {
+  const response = await fetch(`${API_BASE_URL}/appointments`);
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.message || 'Failed to load appointments.');
+  }
+
+  return Array.isArray(data.data) ? data.data : [];
+};
