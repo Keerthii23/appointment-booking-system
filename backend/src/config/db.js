@@ -1,20 +1,19 @@
 import mongoose from 'mongoose';
+import { env } from './env.js';
 
 /**
- * Connects to MongoDB using the MONGODB_URI environment variable.
+ * Connects to MongoDB using the configured MONGODB_URI.
  * Skips connection if MONGODB_URI is not defined so the server can still
  * run health checks during initial setup.
  */
 export const connectDB = async () => {
-  const mongoUri = process.env.MONGODB_URI;
-
-  if (!mongoUri) {
+  if (!env.mongoUri) {
     console.warn('MONGODB_URI is not set. Skipping database connection.');
     return;
   }
 
   try {
-    const conn = await mongoose.connect(mongoUri);
+    const conn = await mongoose.connect(env.mongoUri);
     console.log(`MongoDB connected: ${conn.connection.host}`);
   } catch (error) {
     console.error(`MongoDB connection error: ${error.message}`);

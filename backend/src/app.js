@@ -1,29 +1,24 @@
 import express from 'express';
 import cors from 'cors';
-import healthRoutes from './routes/healthRoutes.js';
+import { env } from './config/env.js';
+import apiRoutes from './routes/index.js';
+import { notFoundHandler } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: env.clientUrl,
   })
 );
 app.use(express.json());
 
-// Routes
-app.use('/api/health', healthRoutes);
+// API routes
+app.use('/api', apiRoutes);
 
-// 404 handler
-app.use((_req, res) => {
-  res.status(404).json({
-    status: 'error',
-    message: 'Route not found',
-  });
-});
-
-// Error handler
+// 404 & global error handlers
+app.use(notFoundHandler);
 app.use(errorHandler);
 
 export default app;
