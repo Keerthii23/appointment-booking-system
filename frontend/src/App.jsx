@@ -4,6 +4,7 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
+import ServicesPage from './pages/ServicesPage.jsx';
 import './styles/App.css';
 
 function App() {
@@ -27,6 +28,9 @@ function App() {
     }
     if (route === '#dashboard') {
       return <DashboardPage />;
+    }
+    if (route === '#services') {
+      return <ServicesPage />;
     }
     return <HomePage />;
   };
