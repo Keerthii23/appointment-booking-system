@@ -76,10 +76,26 @@ export const cancelAppointment = (appointmentId) =>
     method: 'PATCH',
   }, true);
 
+export const getAdminAppointmentsPage = async ({ page = 1, limit = 20, status = '', fromDate = '', toDate = '' } = {}) => {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (status) params.set('status', status);
+  if (fromDate) params.set('fromDate', fromDate);
+  if (toDate) params.set('toDate', toDate);
+  const response = await request(`/admin/appointments?${params.toString()}`, {}, true);
+  return {
+    data: Array.isArray(response.data) ? response.data : [],
+    pagination: response.pagination || { page, limit, total: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false },
+  };
+};
+
 export const getAdminAppointments = async (status = '') => {
-  const query = status ? `?status=${encodeURIComponent(status)}` : '';
-  const response = await request(`/admin/appointments${query}`, {}, true);
-  return Array.isArray(response.data) ? response.data : [];
+  const response = await getAdminAppointmentsPage({ status });
+  return response.data;
+};
+
+export const getAdminAppointmentSummary = async () => {
+  const response = await request('/admin/appointments/summary', {}, true);
+  return response.data || { total: 0, active: 0, byStatus: { Pending: 0, Confirmed: 0, Completed: 0, Cancelled: 0 } };
 };
 
 export const updateAdminAppointmentStatus = (appointmentId, status) =>
