@@ -2,11 +2,11 @@ import { useState } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import { registerAccount, saveSession } from '../services/api.js';
+import { PHONE_REGEX } from '../utils/registrationValidation.js';
 import '../styles/AuthForm.css';
 
 const INITIAL_FORM = { fullName: '', email: '', phone: '', password: '', confirmPassword: '' };
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_REGEX = /^[+]?[d\s()-]{7,15}$/;
 
 function RegisterPage({ onAuthenticated }) {
   const [formData, setFormData] = useState(INITIAL_FORM);
