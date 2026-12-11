@@ -54,3 +54,9 @@ export const getAppointments = async () => {
   const data = await request('/appointments', {}, true);
   return Array.isArray(data.data) ? data.data : [];
 };
+
+export const getAppointmentAvailability = async (serviceId, date) => {
+  const params = new URLSearchParams({ serviceId, date });
+  const response = await request(`/appointments/availability?${params.toString()}`);
+  return Array.isArray(response.data?.slots) ? response.data.slots : [];
+};
