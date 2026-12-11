@@ -60,7 +60,7 @@ const appointmentSchema = new mongoose.Schema(
 );
 
 // Supports the customer history query and its newest-first sort without a blocking in-memory sort.
-appointmentSchema.index({ userId: 1, createdAt: -1 }, { name: 'customer_appointment_history' });
+appointmentSchema.index({ userId: 1, createdAt: -1, _id: -1 }, { name: 'customer_appointment_history' });
 
 // Supports availability lookups by service, date, and active booking status.
 appointmentSchema.index(

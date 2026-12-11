@@ -7,7 +7,7 @@ test('appointment history index supports user-scoped newest-first queries', () =
   const historyIndex = indexes.find(([, options]) => options.name === 'customer_appointment_history');
 
   assert.ok(historyIndex, 'expected a customer appointment history index');
-  assert.deepEqual(historyIndex[0], { userId: 1, createdAt: -1 });
+  assert.deepEqual(historyIndex[0], { userId: 1, createdAt: -1, _id: -1 });
 });
 
 test('admin schedule index supports chronological ordering and stable pagination', () => {
