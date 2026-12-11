@@ -359,3 +359,19 @@ test('getAppointmentAvailability rejects dates in the past before querying Mongo
     Appointment.find = originalFind;
   }
 });
+
+test('getAppointmentAvailability rejects oversized service identifiers before querying MongoDB', async () => {
+  const originalFind = Appointment.find;
+  let queried = false;
+  Appointment.find = () => { queried = true; throw new Error('Database should not be queried'); };
+  try {
+    const res = createMockRes();
+    await getAppointmentAvailability({
+      query: { serviceId: 's'.repeat(101), date: '2099-12-21' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 400);
+    assert.equal(queried, false);
+  } finally {
+    Appointment.find = originalFind;
+  }
+});
