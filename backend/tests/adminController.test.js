@@ -113,7 +113,7 @@ test('admin appointment date range combines with status and applies the same fil
             return {
               limit(value3) {
                 capturedLimit = value3;
-                return Promise.resolve([{ _id: 'appointment-in-range', status: 'Completed' }]);
+                return { lean: () => Promise.resolve([{ _id: 'appointment-in-range', status: 'Completed' }]) };
               },
             };
           },
