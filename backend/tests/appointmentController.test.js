@@ -303,3 +303,44 @@ test('createAppointment rejects service identifiers and names beyond their limit
     assert.equal(res.statusCode, 400);
   }
 });
+
+test('cancelAppointment returns 409 when the owned appointment is already completed', async () => {
+  const originalFindOneAndUpdate = Appointment.findOneAndUpdate;
+  const originalFindOne = Appointment.findOne;
+  Appointment.findOneAndUpdate = async () => null;
+  Appointment.findOne = () => ({
+    select() { return { lean: async () => ({ status: 'Completed' }) }; },
+  });
+  try {
+    const res = createMockRes();
+    await cancelAppointment({
+      params: { id: '507f1f77bcf86cd799439011' },
+      user: { id: '507f1f77bcf86cd799439012' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 409);
+    assert.match(res.body.message, /Completed/);
+  } finally {
+    Appointment.findOneAndUpdate = originalFindOneAndUpdate;
+    Appointment.findOne = originalFindOne;
+  }
+});
+
+test('cancelAppointment preserves 404 for appointments not owned by the user', async () => {
+  const originalFindOneAndUpdate = Appointment.findOneAndUpdate;
+  const originalFindOne = Appointment.findOne;
+  Appointment.findOneAndUpdate = async () => null;
+  Appointment.findOne = () => ({
+    select() { return { lean: async () => null }; },
+  });
+  try {
+    const res = createMockRes();
+    await cancelAppointment({
+      params: { id: '507f1f77bcf86cd799439011' },
+      user: { id: '507f1f77bcf86cd799439012' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 404);
+  } finally {
+    Appointment.findOneAndUpdate = originalFindOneAndUpdate;
+    Appointment.findOne = originalFindOne;
+  }
+});
