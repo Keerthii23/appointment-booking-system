@@ -29,6 +29,13 @@ export const createAppointment = async (req, res, next) => {
       return res.status(400).json({ status: 'error', message: 'Appointment date must be a valid current or future date.' });
     }
 
+    if (selectedDate.getUTCDay() === 0 || !BASE_TIME_SLOTS.includes(appointmentTime)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Please choose an available appointment time. Bookings are not available on Sundays.',
+      });
+    }
+
     const user = await User.findById(req.user.id);
     if (!user) return res.status(401).json({ status: 'error', message: 'Account no longer exists. Please sign in again.' });
 
