@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
-import { getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
+import { getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
 import '../styles/DashboardPage.css';
 
 const STATUSES = ['Confirmed', 'Pending', 'Completed', 'Cancelled'];
@@ -16,6 +16,7 @@ function AdminDashboardPage({ onLogout }) {
   const [toDate, setToDate] = useState('');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 0, hasNextPage: false, hasPreviousPage: false });
+  const [summary, setSummary] = useState({ total: 0, active: 0, byStatus: { Pending: 0, Confirmed: 0, Completed: 0, Cancelled: 0 } });
 
   const loadAppointments = useCallback(async () => {
     setLoading(true);
