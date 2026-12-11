@@ -21,6 +21,10 @@ test('hashPassword uses a different random salt for each hash by default', async
   assert.notEqual(first, second);
 });
 
+test('verifyPassword performs a dummy derivation when no account hash is available', async () => {
+  assert.equal(await verifyPassword('candidate password', undefined), false);
+});
+
 test('verifyPassword rejects an incorrect password', async () => {
   const stored = await hashPassword('correct password', salt);
 

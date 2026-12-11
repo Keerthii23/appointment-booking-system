@@ -66,7 +66,8 @@ export const login = async (req, res, next) => {
     }
 
     const user = await User.findOne({ email }).select('+passwordHash');
-    const valid = user ? await verifyPassword(password, user.passwordHash) : false;
+    // Always perform scrypt, even when the email has no matching account.
+    const valid = await verifyPassword(password, user?.passwordHash);
     if (!valid) return res.status(401).json({ status: 'error', message: 'Invalid email or password.' });
 
     return res.status(200).json({
