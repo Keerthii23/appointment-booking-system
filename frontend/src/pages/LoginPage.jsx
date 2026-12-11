@@ -38,7 +38,7 @@ function LoginPage({ onAuthenticated }) {
       const response = await loginAccount({ email: formData.email.trim(), password: formData.password });
       saveSession(response.data);
       onAuthenticated?.(response.data);
-      window.location.hash = '#dashboard';
+      window.location.hash = response.data.user?.role === 'admin' ? '#admin' : '#dashboard';
     } catch (error) {
       setSubmitError(error.message || 'Unable to sign in. Please try again.');
     } finally {
