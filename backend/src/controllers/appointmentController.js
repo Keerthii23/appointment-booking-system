@@ -64,7 +64,7 @@ export const getAppointments = async (req, res, next) => {
   try {
     const rawPage = req.query.page ?? '1';
     const rawLimit = req.query.limit ?? '20';
-    if (!/^\\d+$/.test(String(rawPage)) || !/^\\d+$/.test(String(rawLimit))) {
+    if (!/^[0-9]+$/.test(String(rawPage)) || !/^[0-9]+$/.test(String(rawLimit))) {
       return res.status(400).json({ status: 'error', message: 'Page and limit must be positive integers.' });
     }
 
