@@ -117,7 +117,7 @@ function BookingPage({ initialServiceId = '', user }) {
     setIsSubmitting(true);
 
     const formattedDate = [selectedDate.getFullYear(), String(selectedDate.getMonth() + 1).padStart(2, '0'), String(selectedDate.getDate()).padStart(2, '0')].join('-');
-    const timeParts = selectedTime.match(/^(\\d{1,2}):(\\d{2})\\s*(AM|PM)$/i);
+    const timeParts = selectedTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
     const appointmentTime = timeParts
       ? `${String((Number(timeParts[1]) % 12) + (timeParts[3].toUpperCase() === 'PM' ? 12 : 0)).padStart(2, '0')}:${timeParts[2]}`
       : selectedTime;
@@ -155,7 +155,7 @@ function BookingPage({ initialServiceId = '', user }) {
     setConfirmedBooking(null);
     setSelectedDate(null);
     setSelectedTime(null);
-    setCustomer({ fullName: '', email: '', phone: '' });
+    setCustomer({ fullName: user?.fullName || '', email: user?.email || '', phone: user?.phone || '' });
     setErrors({});
     setSubmitError('');
   };
@@ -315,7 +315,7 @@ function BookingPage({ initialServiceId = '', user }) {
                   type="text"
                   placeholder="Enter your full name"
                   value={customer.fullName}
-                  onChange={handleCustomerChange}
+                  readOnly
                   aria-invalid={Boolean(errors.fullName)}
                 />
                 {errors.fullName && (
@@ -333,7 +333,7 @@ function BookingPage({ initialServiceId = '', user }) {
                   type="email"
                   placeholder="you@example.com"
                   value={customer.email}
-                  onChange={handleCustomerChange}
+                  readOnly
                   aria-invalid={Boolean(errors.email)}
                 />
                 {errors.email && (
@@ -351,7 +351,7 @@ function BookingPage({ initialServiceId = '', user }) {
                   type="tel"
                   placeholder="+1 (555) 123-4567"
                   value={customer.phone}
-                  onChange={handleCustomerChange}
+                  readOnly
                   aria-invalid={Boolean(errors.phone)}
                 />
                 {errors.phone && (
