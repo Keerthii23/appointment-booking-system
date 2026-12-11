@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAppointmentAvailability } from '../../services/api.js';
 import '../../styles/AvailableTimeSlots.css';
+import { formatAppointmentTime } from '../../utils/appointmentTime.js';
 
 const isValidDate = (value) =>
   value instanceof Date && !Number.isNaN(value.getTime());
@@ -83,11 +84,7 @@ function AvailableTimeSlots({
       ) : (
         <div className="time-slots-grid">
           {slots.map(({ time, available }) => {
-            const displayTime = new Date(`2000-01-01T${time}:00`).toLocaleTimeString('en-US', {
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: true,
-            });
+            const displayTime = formatAppointmentTime(time);
             const isSelected = selectedTime === displayTime;
             const classNames = ['time-slot-btn'];
             if (!available) classNames.push('is-unavailable');
