@@ -87,7 +87,7 @@ export const getAppointments = async (req, res, next) => {
       filter.status = req.query.status;
     }
     const [appointments, total] = await Promise.all([
-      Appointment.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit),
+      Appointment.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       Appointment.countDocuments(filter),
     ]);
     return res.status(200).json({

@@ -57,7 +57,7 @@ export const listAllAppointments = async (req, res, next) => {
     }
 
     const [appointments, total] = await Promise.all([
-      Appointment.find(filter).sort({ appointmentDate: 1, appointmentTime: 1, _id: 1 }).skip((page - 1) * limit).limit(limit),
+      Appointment.find(filter).sort({ appointmentDate: 1, appointmentTime: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
       Appointment.countDocuments(filter),
     ]);
     return res.status(200).json({
