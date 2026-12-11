@@ -181,19 +181,27 @@ test('admin status updates accept every transition exposed by the dashboard and 
     Completed: ['Confirmed', 'Completed'],
     Cancelled: ['Pending', 'Confirmed', 'Cancelled'],
   };
+  const allowedPreviousStatuses = {
+    Pending: ['Pending', 'Confirmed', 'Cancelled'],
+    Confirmed: ['Confirmed', 'Completed', 'Cancelled'],
+    Completed: ['Completed'],
+    Cancelled: ['Pending', 'Confirmed', 'Cancelled'],
+  };
+  let currentStatus;
+  let requestedStatus;
   Appointment.findOneAndUpdate = async (filter, update) => {
-    assert.deepEqual(update, { $set: { status: update.$set.status } });
+    assert.equal(filter._id, '507f1f77bcf86cd799439011');
+    assert.deepEqual(filter.status.$in, allowedPreviousStatuses[requestedStatus]);
+    assert.deepEqual(update, { $set: { status: requestedStatus } });
     return filter.status.$in.includes(currentStatus)
       ? { _id: '507f1f77bcf86cd799439011', status: update.$set.status }
       : null;
   };
   Appointment.exists = async () => true;
-
-  let currentStatus;
   try {
     for (const [fromStatus, nextStatuses] of Object.entries(allowedTransitions)) {
       currentStatus = fromStatus;
-      for (const requestedStatus of Object.keys(allowedTransitions)) {
+      for (requestedStatus of Object.keys(allowedTransitions)) {
         const res = mockResponse();
         await updateAppointmentStatus({
           params: { id: '507f1f77bcf86cd799439011' },
