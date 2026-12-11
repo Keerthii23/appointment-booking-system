@@ -7,43 +7,41 @@ import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import ServiceDetailsPage from './pages/ServiceDetailsPage.jsx';
 import ServicesPage from './pages/ServicesPage.jsx';
+import { clearSession, getSession } from './services/api.js';
 import './styles/App.css';
 
 function App() {
   const [route, setRoute] = useState(() => window.location.hash || '#top');
+  const [session, setSession] = useState(() => getSession());
 
   useEffect(() => {
-    const handleHashChange = () => {
-      setRoute(window.location.hash || '#top');
-    };
-
+    const handleHashChange = () => setRoute(window.location.hash || '#top');
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  const handleAuthenticated = (nextSession) => setSession(nextSession);
+  const handleLogout = () => {
+    clearSession();
+    setSession(null);
+    window.location.hash = '#login';
+  };
+
   const renderPage = () => {
-    if (route === '#register') {
-      return <RegisterPage />;
-    }
-    if (route === '#login') {
-      return <LoginPage />;
-    }
+    if (route === '#register') return <RegisterPage onAuthenticated={handleAuthenticated} />;
+    if (route === '#login') return <LoginPage onAuthenticated={handleAuthenticated} />;
     if (route === '#dashboard') {
-      return <DashboardPage />;
+      return session ? <DashboardPage onLogout={handleLogout} /> : <LoginPage onAuthenticated={handleAuthenticated} />;
     }
-    if (route === '#services') {
-      return <ServicesPage />;
-    }
+    if (route === '#services') return <ServicesPage />;
     if (route.startsWith('#service/')) {
       const serviceId = route.replace('#service/', '');
       return <ServiceDetailsPage serviceId={serviceId} />;
     }
-    if (route === '#book') {
-      return <BookingPage />;
-    }
-    if (route.startsWith('#book/')) {
-      const serviceId = route.replace('#book/', '');
-      return <BookingPage initialServiceId={serviceId} />;
+    if (route === '#book' || route.startsWith('#book/')) {
+      if (!session) return <LoginPage onAuthenticated={handleAuthenticated} />;
+      const serviceId = route.startsWith('#book/') ? route.replace('#book/', '') : '';
+      return <BookingPage initialServiceId={serviceId} user={session.user} />;
     }
     return <HomePage />;
   };
