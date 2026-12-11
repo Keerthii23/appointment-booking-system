@@ -42,13 +42,13 @@ const appointmentSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Appointment date is required'],
       trim: true,
-      match: [/^\\d{4}-\\d{2}-\\d{2}$/, 'Appointment date must use YYYY-MM-DD format'],
+      match: [/^\d{4}-\d{2}-\d{2}$/, 'Appointment date must use YYYY-MM-DD format'],
     },
     appointmentTime: {
       type: String,
       required: [true, 'Appointment time is required'],
       trim: true,
-      match: [/^(?:[01]\\d|2[0-3]):[0-5]\\d$/, 'Appointment time must use HH:mm format'],
+      match: [/^(?:[01]\d|2[0-3]):[0-5]\d$/, 'Appointment time must use HH:mm format'],
     },
     status: {
       type: String,
