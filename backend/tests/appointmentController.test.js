@@ -96,6 +96,15 @@ test('getAppointments rejects invalid pagination values', async () => {
   assert.match(res.body.message, /positive/);
 });
 
+test('getAppointments rejects page and limit products beyond safe integer precision', async () => {
+  const res = createMockRes();
+  await getAppointments({
+    query: { page: '9007199254740991', limit: '2' },
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
+  assert.equal(res.statusCode, 400);
+});
+
 test('getAppointments caps page size at 100', async () => {
   const res = createMockRes();
   await getAppointments({
