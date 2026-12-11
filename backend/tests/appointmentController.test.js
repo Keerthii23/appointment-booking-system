@@ -272,15 +272,19 @@ test('getAppointmentAvailability rejects service IDs outside the catalog before 
   }
 });
 
-test('getAppointmentAvailability marks database-booked times unavailable', async () => {
+test('getAppointmentAvailability marks only active database bookings unavailable', async () => {
   const originalFind = Appointment.find;
-  Appointment.find = () => ({
-    select() {
-      return {
-        lean: async () => [{ appointmentTime: '09:00' }, { appointmentTime: '10:30' }],
-      };
-    },
-  });
+  let capturedFilter;
+  Appointment.find = (filter) => {
+    capturedFilter = filter;
+    return {
+      select() {
+        return {
+          lean: async () => [{ appointmentTime: '09:00' }, { appointmentTime: '10:30' }],
+        };
+      },
+    };
+  };
 
   try {
     const res = createMockRes();
@@ -288,6 +292,11 @@ test('getAppointmentAvailability marks database-booked times unavailable', async
       query: { serviceId: 'general-health-checkup', date: '2099-12-21' },
     }, res, () => {});
     assert.equal(res.statusCode, 200);
+    assert.deepEqual(capturedFilter, {
+      serviceId: 'general-health-checkup',
+      appointmentDate: '2099-12-21',
+      status: { $in: ['Pending', 'Confirmed'] },
+    });
     const morningSlot = res.body.data.slots.find((slot) => slot.time === '09:00');
     const nextSlot = res.body.data.slots.find((slot) => slot.time === '09:45');
     assert.equal(morningSlot.available, false);

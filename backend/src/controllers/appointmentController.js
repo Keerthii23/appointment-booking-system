@@ -148,7 +148,7 @@ export const getAppointmentAvailability = async (req, res, next) => {
     const bookedAppointments = await Appointment.find({
       serviceId: serviceId.trim(),
       appointmentDate: date,
-      status: { $ne: 'Cancelled' },
+      status: { $in: ['Pending', 'Confirmed'] },
     }).select('appointmentTime -_id').lean();
     const bookedTimes = new Set(bookedAppointments.map((appointment) => appointment.appointmentTime));
     const isSunday = parsedDate.getUTCDay() === 0;
