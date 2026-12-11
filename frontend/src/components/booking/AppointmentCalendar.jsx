@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import '../../styles/AppointmentCalendar.css';
+import { isSelectableAppointmentDate } from '../../utils/appointmentDate.js';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -57,7 +58,7 @@ function AppointmentCalendar({ selectedDate = null, onSelectDate }) {
 
   const handleDateClick = (day) => {
     const clickedDate = new Date(viewYear, viewMonth, day);
-    if (clickedDate < today) {
+    if (!isSelectableAppointmentDate(clickedDate, today)) {
       return;
     }
     if (onSelectDate) {
@@ -77,11 +78,14 @@ function AppointmentCalendar({ selectedDate = null, onSelectDate }) {
   for (let day = 1; day <= daysInMonth; day += 1) {
     const cellDate = new Date(viewYear, viewMonth, day);
     const isPast = cellDate < today;
+    const isSunday = cellDate.getDay() === 0;
+    const isUnavailable = !isSelectableAppointmentDate(cellDate, today);
     const isToday = isSameDay(cellDate, today);
     const isSelected = isSameDay(cellDate, normalizedSelected);
 
     const classNames = ['calendar-day'];
     if (isPast) classNames.push('is-past');
+    if (isSunday) classNames.push('is-unavailable');
     if (isToday) classNames.push('is-today');
     if (isSelected) classNames.push('is-selected');
 
@@ -90,11 +94,9 @@ function AppointmentCalendar({ selectedDate = null, onSelectDate }) {
         key={day}
         type="button"
         className={classNames.join(' ')}
-        disabled={isPast}
+        disabled={isUnavailable}
         aria-pressed={isSelected}
-        aria-label={`${MONTHS[viewMonth]} ${day}, ${viewYear}${
-          isToday ? ' (Today)' : ''
-        }`}
+        aria-label={`${MONTHS[viewMonth]} ${day}, ${viewYear}${isToday ? ' (Today)' : ''}${isSunday ? ' (Unavailable: closed on Sundays)' : ''}`}
         onClick={() => handleDateClick(day)}
       >
         {day}
