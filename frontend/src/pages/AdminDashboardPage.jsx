@@ -5,8 +5,6 @@ import { getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppoin
 import { getAllowedNextStatuses } from '../utils/appointmentStatus.js';
 import '../styles/DashboardPage.css';
 
-const STATUSES = ['Confirmed', 'Pending', 'Completed', 'Cancelled'];
-
 function AdminDashboardPage({ onLogout }) {
   const [appointments, setAppointments] = useState([]);
   const [filter, setFilter] = useState('');
