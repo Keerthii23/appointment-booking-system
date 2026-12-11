@@ -1,6 +1,6 @@
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || '/api';
-
 import { clearSession, getSession, saveSession } from './session.js';
+
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || '/api';
 
 export { clearSession, getSession, saveSession };
 
