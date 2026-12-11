@@ -165,7 +165,14 @@ export const cancelAppointment = async (req, res, next) => {
     );
 
     if (!appointment) {
-      return res.status(404).json({ status: 'error', message: 'Active appointment not found for this account.' });
+      const existingAppointment = await Appointment.findOne({ _id: id, userId: req.user.id }).select('status').lean();
+      if (!existingAppointment) {
+        return res.status(404).json({ status: 'error', message: 'Appointment not found for this account.' });
+      }
+      return res.status(409).json({
+        status: 'error',
+        message: `An appointment with status "${existingAppointment.status}" cannot be cancelled.`,
+      });
     }
 
     return res.status(200).json({ status: 'success', data: appointment });
