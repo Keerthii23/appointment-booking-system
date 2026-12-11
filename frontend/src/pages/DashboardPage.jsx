@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import { cancelAppointment, getAppointmentsPage } from '../services/api.js';
 import { getValidPage } from '../utils/pagination.js';
+import { createRequestSequence } from '../utils/requestSequence.js';
 import '../styles/DashboardPage.css';
 
 const UPCOMING_STATUSES = new Set(['Confirmed', 'Pending']);
@@ -16,12 +17,16 @@ function DashboardPage({ onLogout }) {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [pagination, setPagination] = useState({ page: 1, totalPages: 0, hasNextPage: false, hasPreviousPage: false });
+  const appointmentsRequestRef = useRef(null);
+  if (!appointmentsRequestRef.current) appointmentsRequestRef.current = createRequestSequence();
 
   const fetchAppointments = useCallback(async () => {
+    const requestId = appointmentsRequestRef.current.next();
     setLoading(true);
     setError('');
     try {
       const response = await getAppointmentsPage({ page, limit: 10, status: statusFilter });
+      if (!appointmentsRequestRef.current.isCurrent(requestId)) return;
       const validPage = getValidPage(page, response.pagination.totalPages);
       if (validPage !== page) {
         setPage(validPage);
@@ -30,14 +35,17 @@ function DashboardPage({ onLogout }) {
       setAppointments(response.data);
       setPagination(response.pagination);
     } catch (err) {
-      setError(err.message || 'Unable to load appointments.');
+      if (appointmentsRequestRef.current.isCurrent(requestId)) {
+        setError(err.message || 'Unable to load appointments.');
+      }
     } finally {
-      setLoading(false);
+      if (appointmentsRequestRef.current.isCurrent(requestId)) setLoading(false);
     }
   }, [page, statusFilter]);
 
   useEffect(() => {
     fetchAppointments();
+    return () => appointmentsRequestRef.current.invalidate();
   }, [fetchAppointments]);
 
   const handleCancelAppointment = async (appointmentId) => {

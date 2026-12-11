@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import { getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
 import { getAllowedNextStatuses } from '../utils/appointmentStatus.js';
 import { getValidPage } from '../utils/pagination.js';
+import { createRequestSequence } from '../utils/requestSequence.js';
 import '../styles/DashboardPage.css';
 
 const STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
@@ -19,12 +20,18 @@ function AdminDashboardPage({ onLogout }) {
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 0, hasNextPage: false, hasPreviousPage: false });
   const [summary, setSummary] = useState({ total: 0, active: 0, byStatus: { Pending: 0, Confirmed: 0, Completed: 0, Cancelled: 0 } });
+  const appointmentsRequestRef = useRef(null);
+  const summaryRequestRef = useRef(null);
+  if (!appointmentsRequestRef.current) appointmentsRequestRef.current = createRequestSequence();
+  if (!summaryRequestRef.current) summaryRequestRef.current = createRequestSequence();
 
   const loadAppointments = useCallback(async () => {
+    const requestId = appointmentsRequestRef.current.next();
     setLoading(true);
     setError('');
     try {
       const response = await getAdminAppointmentsPage({ page, limit: 10, status: filter, fromDate, toDate });
+      if (!appointmentsRequestRef.current.isCurrent(requestId)) return;
       const validPage = getValidPage(page, response.pagination.totalPages);
       if (validPage !== page) {
         setPage(validPage);
@@ -33,24 +40,35 @@ function AdminDashboardPage({ onLogout }) {
       setAppointments(response.data);
       setPagination(response.pagination);
     } catch (requestError) {
-      setError(requestError.message || 'Unable to load appointments.');
+      if (appointmentsRequestRef.current.isCurrent(requestId)) {
+        setError(requestError.message || 'Unable to load appointments.');
+      }
     } finally {
-      setLoading(false);
+      if (appointmentsRequestRef.current.isCurrent(requestId)) setLoading(false);
     }
   }, [filter, fromDate, toDate, page]);
 
-  useEffect(() => { loadAppointments(); }, [loadAppointments]);
+  useEffect(() => {
+    loadAppointments();
+    return () => appointmentsRequestRef.current.invalidate();
+  }, [loadAppointments]);
 
   const loadSummary = useCallback(async () => {
+    const requestId = summaryRequestRef.current.next();
     try {
       const data = await getAdminAppointmentSummary();
-      setSummary(data);
+      if (summaryRequestRef.current.isCurrent(requestId)) setSummary(data);
     } catch (requestError) {
-      setError(requestError.message || 'Unable to load appointment summary.');
+      if (summaryRequestRef.current.isCurrent(requestId)) {
+        setError(requestError.message || 'Unable to load appointment summary.');
+      }
     }
   }, []);
 
-  useEffect(() => { loadSummary(); }, [loadSummary]);
+  useEffect(() => {
+    loadSummary();
+    return () => summaryRequestRef.current.invalidate();
+  }, [loadSummary]);
 
   const changeStatus = async (id, status) => {
     setUpdatingId(id);
