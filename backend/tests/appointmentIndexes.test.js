@@ -9,3 +9,15 @@ test('appointment history index supports user-scoped newest-first queries', () =
   assert.ok(historyIndex, 'expected a customer appointment history index');
   assert.deepEqual(historyIndex[0], { userId: 1, createdAt: -1 });
 });
+
+test('admin schedule index supports chronological ordering and stable pagination', () => {
+  const indexes = Appointment.schema.indexes();
+  const scheduleIndex = indexes.find(([, options]) => options.name === 'admin_appointment_schedule');
+
+  assert.ok(scheduleIndex, 'expected an admin appointment schedule index');
+  assert.deepEqual(scheduleIndex[0], {
+    appointmentDate: 1,
+    appointmentTime: 1,
+    _id: 1,
+  });
+});
