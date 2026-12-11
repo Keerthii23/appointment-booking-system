@@ -4,8 +4,11 @@ import { env } from './config/env.js';
 import apiRoutes from './routes/index.js';
 import { notFoundHandler } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 
 const app = express();
+
+app.use(securityHeaders);
 
 app.use(
   cors({
