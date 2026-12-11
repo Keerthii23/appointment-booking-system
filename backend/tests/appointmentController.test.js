@@ -378,3 +378,59 @@ test('getAppointmentAvailability rejects oversized service identifiers before qu
     Appointment.find = originalFind;
   }
 });
+
+
+test('getAppointments rejects unsupported customer status filters before querying', async () => {
+  const originalFind = Appointment.find;
+  let queried = false;
+  Appointment.find = () => { queried = true; throw new Error('Database should not be queried'); };
+  try {
+    const res = createMockRes();
+    await getAppointments({
+      query: { page: '1', limit: '10', status: 'Archived' },
+      user: { id: '507f1f77bcf86cd799439011' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /Invalid appointment status/);
+    assert.equal(queried, false);
+  } finally {
+    Appointment.find = originalFind;
+  }
+});
+
+test('getAppointments applies the requested status without removing the account ownership scope', async () => {
+  const originalFind = Appointment.find;
+  const originalCountDocuments = Appointment.countDocuments;
+  let capturedFilter;
+  Appointment.find = (filter) => {
+    capturedFilter = filter;
+    return {
+      sort: () => ({
+        skip: () => ({
+          limit: async () => [{ _id: 'completed-appointment', status: 'Completed' }],
+        }),
+      }),
+    };
+  };
+  Appointment.countDocuments = async (filter) => {
+    assert.deepEqual(filter, capturedFilter);
+    return 1;
+  };
+  try {
+    const res = createMockRes();
+    await getAppointments({
+      query: { page: '1', limit: '10', status: 'Completed' },
+      user: { id: '507f1f77bcf86cd799439011' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(capturedFilter, {
+      userId: '507f1f77bcf86cd799439011',
+      status: 'Completed',
+    });
+    assert.equal(res.body.pagination.total, 1);
+    assert.equal(res.body.data[0].status, 'Completed');
+  } finally {
+    Appointment.find = originalFind;
+    Appointment.countDocuments = originalCountDocuments;
+  }
+});
