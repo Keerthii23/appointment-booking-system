@@ -2,6 +2,12 @@ import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
 
 const VALID_STATUSES = new Set(['Confirmed', 'Pending', 'Completed', 'Cancelled']);
+const ALLOWED_PREVIOUS_STATUSES = {
+  Pending: ['Pending'],
+  Confirmed: ['Pending', 'Confirmed'],
+  Completed: ['Confirmed', 'Completed'],
+  Cancelled: ['Pending', 'Confirmed', 'Cancelled'],
+};
 
 /** Admin-only view of all appointments, with optional status filtering. */
 export const listAllAppointments = async (req, res, next) => {
@@ -57,13 +63,20 @@ export const updateAppointmentStatus = async (req, res, next) => {
       return res.status(400).json({ status: 'error', message: 'A valid appointment status is required.' });
     }
 
-    const appointment = await Appointment.findByIdAndUpdate(
-      id,
+    const appointment = await Appointment.findOneAndUpdate(
+      { _id: id, status: { $in: ALLOWED_PREVIOUS_STATUSES[status] } },
       { $set: { status } },
       { new: true, runValidators: true }
     );
     if (!appointment) {
-      return res.status(404).json({ status: 'error', message: 'Appointment not found.' });
+      const exists = await Appointment.exists({ _id: id });
+      if (!exists) {
+        return res.status(404).json({ status: 'error', message: 'Appointment not found.' });
+      }
+      return res.status(409).json({
+        status: 'error',
+        message: 'This appointment cannot transition from its current status to the requested status.',
+      });
     }
     return res.status(200).json({ status: 'success', data: appointment });
   } catch (error) {
