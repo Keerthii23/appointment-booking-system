@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
-import { cancelAppointment, getAppointments } from '../services/api.js';
+import { cancelAppointment, getAppointmentsPage } from '../services/api.js';
 import '../styles/DashboardPage.css';
 
 const UPCOMING_STATUSES = new Set(['Confirmed', 'Pending']);
@@ -12,19 +12,22 @@ function DashboardPage({ onLogout }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancellingId, setCancellingId] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 0, hasNextPage: false, hasPreviousPage: false });
 
   const fetchAppointments = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const data = await getAppointments();
-      setAppointments(data);
+      const response = await getAppointmentsPage({ page, limit: 10 });
+      setAppointments(response.data);
+      setPagination(response.pagination);
     } catch (err) {
       setError(err.message || 'Unable to load appointments.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     fetchAppointments();
@@ -224,6 +227,15 @@ function DashboardPage({ onLogout }) {
                 </span>
               </Card>
             ))}
+          </div>
+        )}
+        {!loading && pagination.totalPages > 1 && (
+          <div className="dashboard-section-header" aria-label="Appointment pagination">
+            <span>Page {pagination.page} of {pagination.totalPages}</span>
+            <div className="dashboard-nav">
+              <Button variant="secondary" disabled={!pagination.hasPreviousPage} onClick={() => setPage((current) => current - 1)}>Previous</Button>
+              <Button variant="secondary" disabled={!pagination.hasNextPage} onClick={() => setPage((current) => current + 1)}>Next</Button>
+            </div>
           </div>
         )}
       </section>
