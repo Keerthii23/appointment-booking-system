@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { requireAuth } from '../src/middleware/requireAuth.js';
+import { env } from '../src/config/env.js';
 
 process.env.JWT_SECRET = 'test-secret-that-is-long-enough-for-ci';
 const secret = process.env.JWT_SECRET;
+env.jwtSecret = secret;
 
 const createToken = (payload) => {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
