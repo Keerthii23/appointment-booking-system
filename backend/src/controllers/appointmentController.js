@@ -116,3 +116,27 @@ export const getAppointmentAvailability = async (req, res, next) => {
     return next(error);
   }
 };
+
+/** Cancel a customer's own appointment while it is still active. */
+export const cancelAppointment = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ status: 'error', message: 'Invalid appointment ID format.' });
+    }
+
+    const appointment = await Appointment.findOneAndUpdate(
+      { _id: id, userId: req.user.id, status: { $in: ['Confirmed', 'Pending'] } },
+      { $set: { status: 'Cancelled' } },
+      { new: true, runValidators: true }
+    );
+
+    if (!appointment) {
+      return res.status(404).json({ status: 'error', message: 'Active appointment not found for this account.' });
+    }
+
+    return res.status(200).json({ status: 'success', data: appointment });
+  } catch (error) {
+    return next(error);
+  }
+};
