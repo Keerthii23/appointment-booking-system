@@ -131,6 +131,10 @@ export const getAppointmentAvailability = async (req, res, next) => {
     if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
       return res.status(400).json({ status: 'error', message: 'Please provide a valid calendar date.' });
     }
+    const today = new Date().toISOString().slice(0, 10);
+    if (date < today) {
+      return res.status(400).json({ status: 'error', message: 'Availability can only be checked for today or a future date.' });
+    }
 
     const bookedAppointments = await Appointment.find({
       serviceId: serviceId.trim(),
