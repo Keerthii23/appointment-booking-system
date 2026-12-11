@@ -110,13 +110,15 @@ test('getAppointments returns paginated records and metadata scoped to the user'
   const originalFind = Appointment.find;
   const originalCountDocuments = Appointment.countDocuments;
   let capturedFilter;
+  let capturedSort;
   let capturedSkip;
   let capturedLimit;
   const rows = [{ _id: 'appointment-1' }, { _id: 'appointment-2' }];
   Appointment.find = (filter) => {
     capturedFilter = filter;
     return {
-      sort() {
+      sort(value) {
+        capturedSort = value;
         return {
           skip(value) {
             capturedSkip = value;
@@ -144,6 +146,7 @@ test('getAppointments returns paginated records and metadata scoped to the user'
     }, res, () => {});
     assert.equal(res.statusCode, 200);
     assert.deepEqual(capturedFilter, { userId: '507f1f77bcf86cd799439011' });
+    assert.deepEqual(capturedSort, { createdAt: -1, _id: -1 });
     assert.equal(capturedSkip, 10);
     assert.equal(capturedLimit, 10);
     assert.equal(res.body.pagination.total, 42);
