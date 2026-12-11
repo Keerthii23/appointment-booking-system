@@ -50,9 +50,19 @@ export const createAppointment = (appointmentData) =>
     body: JSON.stringify(appointmentData),
   }, true);
 
+export const getAppointmentsPage = async ({ page = 1, limit = 20, status = '' } = {}) => {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (status) params.set('status', status);
+  const response = await request(`/appointments?${params.toString()}`, {}, true);
+  return {
+    data: Array.isArray(response.data) ? response.data : [],
+    pagination: response.pagination || { page, limit, total: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false },
+  };
+};
+
 export const getAppointments = async () => {
-  const data = await request('/appointments', {}, true);
-  return Array.isArray(data.data) ? data.data : [];
+  const response = await getAppointmentsPage();
+  return response.data;
 };
 
 export const getAppointmentAvailability = async (serviceId, date) => {
