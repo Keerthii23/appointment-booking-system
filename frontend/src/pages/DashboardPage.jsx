@@ -56,20 +56,20 @@ function DashboardPage({ onLogout }) {
   );
 
   const summaryStats = [
-    { id: 'total', label: 'Total Appointments', value: appointments.length },
+    { id: 'total', label: 'All Appointments', value: pagination.total },
     {
       id: 'upcoming',
-      label: 'Upcoming Appointments',
+      label: 'Upcoming on This Page',
       value: upcomingAppointments.length,
     },
     {
       id: 'completed',
-      label: 'Completed Appointments',
+      label: 'Completed on This Page',
       value: appointments.filter((apt) => apt.status === 'Completed').length,
     },
     {
       id: 'cancelled',
-      label: 'Cancelled Appointments',
+      label: 'Cancelled on This Page',
       value: appointments.filter((apt) => apt.status === 'Cancelled').length,
     },
   ];
