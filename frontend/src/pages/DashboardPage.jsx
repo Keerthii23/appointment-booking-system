@@ -7,7 +7,7 @@ import '../styles/DashboardPage.css';
 const UPCOMING_STATUSES = new Set(['Confirmed', 'Pending']);
 const HISTORY_STATUSES = new Set(['Completed', 'Cancelled']);
 
-function DashboardPage() {
+function DashboardPage({ onLogout }) {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -79,6 +79,7 @@ function DashboardPage() {
           <a href="#top" className="dashboard-nav-link">
             Home
           </a>
+          <Button variant="secondary" onClick={onLogout}>Sign out</Button>
           <Button
             variant="secondary"
             onClick={fetchAppointments}

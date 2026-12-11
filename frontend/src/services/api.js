@@ -1,38 +1,56 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+const SESSION_KEY = 'appointment-booking-session';
 
-export const checkApiHealth = async () => {
-  const response = await fetch(`${API_BASE_URL}/health`);
-  if (!response.ok) {
-    throw new Error('Failed to reach backend health endpoint');
+export const getSession = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+  } catch {
+    return null;
   }
-  return response.json();
 };
 
-export const createAppointment = async (appointmentData) => {
-  const response = await fetch(`${API_BASE_URL}/appointments`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(appointmentData),
-  });
+export const saveSession = (session) => {
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+};
 
-  const data = await response.json().catch(() => ({}));
+export const clearSession = () => {
+  sessionStorage.removeItem(SESSION_KEY);
+};
 
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to create appointment.');
+const request = async (path, options = {}, authenticated = false) => {
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  const session = getSession();
+  if (authenticated && session?.token) {
+    headers.Authorization = `Bearer ${session.token}`;
   }
 
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || 'The request could not be completed.');
   return data;
 };
 
+export const checkApiHealth = () => request('/health');
+
+export const registerAccount = (account) =>
+  request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(account),
+  });
+
+export const loginAccount = (credentials) =>
+  request('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(credentials),
+  });
+
+export const createAppointment = (appointmentData) =>
+  request('/appointments', {
+    method: 'POST',
+    body: JSON.stringify(appointmentData),
+  }, true);
+
 export const getAppointments = async () => {
-  const response = await fetch(`${API_BASE_URL}/appointments`);
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Failed to load appointments.');
-  }
-
+  const data = await request('/appointments', {}, true);
   return Array.isArray(data.data) ? data.data : [];
 };

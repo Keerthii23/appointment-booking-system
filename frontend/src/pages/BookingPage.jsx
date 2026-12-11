@@ -11,7 +11,7 @@ import '../styles/BookingPage.css';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[+]?[\d\s()-]{7,15}$/;
 
-function BookingPage({ initialServiceId = '' }) {
+function BookingPage({ initialServiceId = '', user }) {
   const [selectedServiceId, setSelectedServiceId] = useState(
     () =>
       SERVICES_DATA.find((s) => s.id === initialServiceId)?.id ||
@@ -21,9 +21,9 @@ function BookingPage({ initialServiceId = '' }) {
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedTime, setSelectedTime] = useState(null);
   const [customer, setCustomer] = useState({
-    fullName: '',
-    email: '',
-    phone: '',
+    fullName: user?.fullName || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
   });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -116,29 +116,25 @@ function BookingPage({ initialServiceId = '' }) {
     setSubmitError('');
     setIsSubmitting(true);
 
-    const formattedDate = selectedDate.toLocaleDateString('en-US', {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    });
+    const formattedDate = [selectedDate.getFullYear(), String(selectedDate.getMonth() + 1).padStart(2, '0'), String(selectedDate.getDate()).padStart(2, '0')].join('-');
+    const timeParts = selectedTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    const appointmentTime = timeParts
+      ? `${String((Number(timeParts[1]) % 12) + (timeParts[3].toUpperCase() === 'PM' ? 12 : 0)).padStart(2, '0')}:${timeParts[2]}`
+      : selectedTime;
 
     try {
       const response = await createAppointment({
-        customerName: customer.fullName.trim(),
-        email: customer.email.trim(),
-        phone: customer.phone.trim(),
         serviceId: selectedService.id,
         serviceName: selectedService.name,
         appointmentDate: formattedDate,
-        appointmentTime: selectedTime,
+        appointmentTime,
       });
 
       const saved = response?.data || {};
       setConfirmedBooking({
         referenceId: saved._id || saved.id || 'Pending Reference',
         service: selectedService,
-        date: formattedDate,
+        date: selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
         time: selectedTime,
         customer: {
           fullName: customer.fullName.trim(),
@@ -159,7 +155,7 @@ function BookingPage({ initialServiceId = '' }) {
     setConfirmedBooking(null);
     setSelectedDate(null);
     setSelectedTime(null);
-    setCustomer({ fullName: '', email: '', phone: '' });
+    setCustomer({ fullName: user?.fullName || '', email: user?.email || '', phone: user?.phone || '' });
     setErrors({});
     setSubmitError('');
   };
@@ -319,7 +315,7 @@ function BookingPage({ initialServiceId = '' }) {
                   type="text"
                   placeholder="Enter your full name"
                   value={customer.fullName}
-                  onChange={handleCustomerChange}
+                  readOnly
                   aria-invalid={Boolean(errors.fullName)}
                 />
                 {errors.fullName && (
@@ -337,7 +333,7 @@ function BookingPage({ initialServiceId = '' }) {
                   type="email"
                   placeholder="you@example.com"
                   value={customer.email}
-                  onChange={handleCustomerChange}
+                  readOnly
                   aria-invalid={Boolean(errors.email)}
                 />
                 {errors.email && (
@@ -355,7 +351,7 @@ function BookingPage({ initialServiceId = '' }) {
                   type="tel"
                   placeholder="+1 (555) 123-4567"
                   value={customer.phone}
-                  onChange={handleCustomerChange}
+                  readOnly
                   aria-invalid={Boolean(errors.phone)}
                 />
                 {errors.phone && (

@@ -2,6 +2,12 @@ import mongoose from 'mongoose';
 
 const appointmentSchema = new mongoose.Schema(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      index: true,
+    },
     customerName: {
       type: String,
       required: [true, 'Customer name is required'],
@@ -44,11 +50,8 @@ const appointmentSchema = new mongoose.Schema(
       default: 'Confirmed',
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
 const Appointment = mongoose.model('Appointment', appointmentSchema);
-
 export default Appointment;
