@@ -156,7 +156,7 @@ test('getAppointments returns paginated records and metadata scoped to the user'
             return {
               limit(value2) {
                 capturedLimit = value2;
-                return Promise.resolve(rows);
+                return { lean: () => Promise.resolve(rows) };
               },
             };
           },
@@ -463,7 +463,7 @@ test('getAppointments applies the requested status without removing the account 
     return {
       sort: () => ({
         skip: () => ({
-          limit: async () => [{ _id: 'completed-appointment', status: 'Completed' }],
+          limit: () => ({ lean: async () => [{ _id: 'completed-appointment', status: 'Completed' }] }),
         }),
       }),
     };
