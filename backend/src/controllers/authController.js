@@ -37,6 +37,7 @@ const publicUser = (user) => ({
 });
 
 export const register = async (req, res, next) => {
+  if (!env.jwtSecret) return res.status(503).json({ status: 'error', message: 'Authentication is not configured on the server.' });
   try {
     const { fullName, email, phone, password } = req.body;
     if (!fullName?.trim() || fullName.trim().length > 100 ||
@@ -69,6 +70,7 @@ export const register = async (req, res, next) => {
 };
 
 export const login = async (req, res, next) => {
+  if (!env.jwtSecret) return res.status(503).json({ status: 'error', message: 'Authentication is not configured on the server.' });
   try {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = req.body.password;
