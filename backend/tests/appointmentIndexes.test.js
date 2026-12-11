@@ -21,3 +21,16 @@ test('admin schedule index supports chronological ordering and stable pagination
     _id: 1,
   });
 });
+
+test('customer status-history index supports user and status filters with stable newest-first sorting', () => {
+  const indexes = Appointment.schema.indexes();
+  const statusHistoryIndex = indexes.find(([, options]) => options.name === 'customer_status_appointment_history');
+
+  assert.ok(statusHistoryIndex, 'expected a customer status-history index');
+  assert.deepEqual(statusHistoryIndex[0], {
+    userId: 1,
+    status: 1,
+    createdAt: -1,
+    _id: -1,
+  });
+});
