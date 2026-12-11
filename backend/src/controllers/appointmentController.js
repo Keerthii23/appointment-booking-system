@@ -78,6 +78,13 @@ export const getAppointments = async (req, res, next) => {
     }
 
     const filter = { userId: req.user.id };
+    const allowedStatuses = new Set(['Confirmed', 'Pending', 'Completed', 'Cancelled']);
+    if (req.query.status !== undefined) {
+      if (typeof req.query.status !== 'string' || !allowedStatuses.has(req.query.status)) {
+        return res.status(400).json({ status: 'error', message: 'Invalid appointment status filter.' });
+      }
+      filter.status = req.query.status;
+    }
     const [appointments, total] = await Promise.all([
       Appointment.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit),
       Appointment.countDocuments(filter),
