@@ -2,9 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import { getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
+import { getAllowedNextStatuses } from '../utils/appointmentStatus.js';
 import '../styles/DashboardPage.css';
-
-const STATUSES = ['Confirmed', 'Pending', 'Completed', 'Cancelled'];
 
 function AdminDashboardPage({ onLogout }) {
   const [appointments, setAppointments] = useState([]);
@@ -98,7 +97,7 @@ function AdminDashboardPage({ onLogout }) {
             Filter by status{' '}
             <select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
               <option value="">All statuses</option>
-              {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+              {getAllowedNextStatuses(appointment.status).map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
           </label>
           <label>From date <input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} /></label>
