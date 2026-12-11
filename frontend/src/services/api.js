@@ -1,4 +1,4 @@
-import { clearSession, getSession, saveSession } from './session.js';
+import { clearSession, expireSession, getSession, saveSession } from './session.js';
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || '/api';
 
@@ -13,7 +13,10 @@ const request = async (path, options = {}, authenticated = false) => {
 
   const response = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.message || 'The request could not be completed.');
+  if (!response.ok) {
+    if (authenticated && response.status === 401) expireSession();
+    throw new Error(data.message || 'The request could not be completed.');
+  }
   return data;
 };
 
