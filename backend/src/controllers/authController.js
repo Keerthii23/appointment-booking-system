@@ -3,8 +3,8 @@ import User from '../models/User.js';
 import { env } from '../config/env.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 
-const EMAIL_REGEX = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
-const PHONE_REGEX = /^[+]?[\\d\\s()-]{7,15}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^[+]?[\d\s()-]{7,15}$/;
 
 const createToken = (userId) => {
   if (!env.jwtSecret) throw new Error('JWT_SECRET must be configured before authentication can be used.');
