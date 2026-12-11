@@ -62,10 +62,35 @@ export const createAppointment = async (req, res, next) => {
 /** Return only appointments owned by the authenticated account. */
 export const getAppointments = async (req, res, next) => {
   try {
-    const appointments = await Appointment.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    const rawPage = req.query.page ?? '1';
+    const rawLimit = req.query.limit ?? '20';
+    if (!/^[0-9]+$/.test(String(rawPage)) || !/^[0-9]+$/.test(String(rawLimit))) {
+      return res.status(400).json({ status: 'error', message: 'Page and limit must be positive integers.' });
+    }
+
+    const page = Number(rawPage);
+    const limit = Number(rawLimit);
+    if (!Number.isSafeInteger(page) || page < 1 ||
+        !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({ status: 'error', message: 'Page must be positive and limit must be between 1 and 100.' });
+    }
+
+    const filter = { userId: req.user.id };
+    const [appointments, total] = await Promise.all([
+      Appointment.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Appointment.countDocuments(filter),
+    ]);
     return res.status(200).json({
       status: 'success',
       count: appointments.length,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: page * limit < total,
+        hasPreviousPage: page > 1,
+      },
       data: appointments,
     });
   } catch (error) {

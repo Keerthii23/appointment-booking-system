@@ -4,6 +4,7 @@ import {
   createAppointment,
   cancelAppointment,
   getAppointmentAvailability,
+  getAppointments,
   getAppointmentById,
 } from '../src/controllers/appointmentController.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
@@ -82,6 +83,78 @@ test('createAppointment rejects Sunday bookings', async () => {
   }, res, () => {});
   assert.equal(res.statusCode, 400);
   assert.match(res.body.message, /Sundays/);
+});
+
+
+test('getAppointments rejects invalid pagination values', async () => {
+  const res = createMockRes();
+  await getAppointments({
+    query: { page: '0', limit: '20' },
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /positive/);
+});
+
+test('getAppointments caps page size at 100', async () => {
+  const res = createMockRes();
+  await getAppointments({
+    query: { page: '1', limit: '101' },
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /between 1 and 100/);
+});
+
+test('getAppointments returns paginated records and metadata scoped to the user', async () => {
+  const originalFind = Appointment.find;
+  const originalCountDocuments = Appointment.countDocuments;
+  let capturedFilter;
+  let capturedSkip;
+  let capturedLimit;
+  const rows = [{ _id: 'appointment-1' }, { _id: 'appointment-2' }];
+  Appointment.find = (filter) => {
+    capturedFilter = filter;
+    return {
+      sort() {
+        return {
+          skip(value) {
+            capturedSkip = value;
+            return {
+              limit(value2) {
+                capturedLimit = value2;
+                return Promise.resolve(rows);
+              },
+            };
+          },
+        };
+      },
+    };
+  };
+  Appointment.countDocuments = async (filter) => {
+    assert.deepEqual(filter, capturedFilter);
+    return 42;
+  };
+
+  try {
+    const res = createMockRes();
+    await getAppointments({
+      query: { page: '2', limit: '10' },
+      user: { id: '507f1f77bcf86cd799439011' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(capturedFilter, { userId: '507f1f77bcf86cd799439011' });
+    assert.equal(capturedSkip, 10);
+    assert.equal(capturedLimit, 10);
+    assert.equal(res.body.pagination.total, 42);
+    assert.equal(res.body.pagination.totalPages, 5);
+    assert.equal(res.body.pagination.hasNextPage, true);
+    assert.equal(res.body.pagination.hasPreviousPage, true);
+    assert.deepEqual(res.body.data, rows);
+  } finally {
+    Appointment.find = originalFind;
+    Appointment.countDocuments = originalCountDocuments;
+  }
 });
 
 test('getAppointmentById rejects an invalid MongoDB ObjectId', async () => {
