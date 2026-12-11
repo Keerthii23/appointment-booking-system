@@ -21,7 +21,7 @@ export const listAllAppointments = async (req, res, next) => {
     }
     const { fromDate, toDate } = req.query;
     const isValidDate = (value) => {
-      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
       const parsed = new Date(`${value}T00:00:00.000Z`);
       return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
     };
@@ -90,7 +90,7 @@ export const updateAppointmentStatus = async (req, res, next) => {
     const appointment = await Appointment.findOneAndUpdate(
       { _id: id, status: { $in: ALLOWED_PREVIOUS_STATUSES[status] } },
       { $set: { status } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!appointment) {
       const exists = await Appointment.exists({ _id: id });
