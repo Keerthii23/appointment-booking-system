@@ -67,3 +67,49 @@ test('rate limiter validates its configuration', () => {
   assert.throws(() => createRateLimiter({ max: 0 }), /max/);
   assert.throws(() => createRateLimiter({ maxKeys: 0 }), /maxKeys/);
 });
+
+
+test('rate limiter evicts the oldest client when the key store reaches its cap', () => {
+  const limiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 1,
+    maxKeys: 2,
+    now: () => 1_000,
+  });
+
+  assert.equal(invoke(limiter, '192.0.2.10').continued, true);
+  assert.equal(invoke(limiter, '192.0.2.11').continued, true);
+  assert.equal(invoke(limiter, '192.0.2.12').continued, true);
+
+  // The first client was evicted to keep the in-memory store within maxKeys.
+  assert.equal(invoke(limiter, '192.0.2.10').continued, true);
+  // The most recently added client remains tracked and rate-limited.
+  assert.equal(invoke(limiter, '192.0.2.12').res.statusCode, 429);
+});
+
+test('rate limiter supports a custom key generator for shared client identities', () => {
+  const limiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 1,
+    now: () => 1_000,
+    keyGenerator: (req) => req.headers['x-client-id'],
+  });
+
+  const invokeWithClientId = (clientId) => {
+    const headers = {};
+    const req = { headers: { 'x-client-id': clientId } };
+    const res = {
+      statusCode: 200,
+      set(name, value) { headers[name] = value; return this; },
+      status(code) { this.statusCode = code; return this; },
+      json(body) { this.body = body; return this; },
+    };
+    let continued = false;
+    limiter(req, res, () => { continued = true; });
+    return { res, continued };
+  };
+
+  assert.equal(invokeWithClientId('customer-1').continued, true);
+  assert.equal(invokeWithClientId('customer-2').continued, true);
+  assert.equal(invokeWithClientId('customer-1').res.statusCode, 429);
+});
