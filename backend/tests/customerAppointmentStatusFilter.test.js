@@ -26,7 +26,7 @@ test('customer appointment history combines status filtering with account owners
   let capturedFilter;
   Appointment.find = (filter) => {
     capturedFilter = filter;
-    return { sort() { return { skip() { return { limit: async () => [] }; } }; } };
+    return { sort() { return { skip() { return { limit() { return { lean: async () => [] }; } }; } }; } };
   };
   Appointment.countDocuments = async (filter) => {
     assert.deepEqual(filter, capturedFilter);
