@@ -53,3 +53,48 @@ test('admin appointment list returns paginated records and totals', async () => 
     Appointment.countDocuments = originalCountDocuments;
   }
 });
+
+test('admin appointment list rejects invalid and reversed date ranges', async () => {
+  const invalid = response();
+  await listAllAppointments({ query: { fromDate: '2026-02-30' } }, invalid, () => {});
+  assert.equal(invalid.statusCode, 400);
+
+  const reversed = response();
+  await listAllAppointments({
+    query: { fromDate: '2026-12-20', toDate: '2026-12-19' },
+  }, reversed, () => {});
+  assert.equal(reversed.statusCode, 400);
+  assert.match(reversed.body.message, /cannot be later/);
+});
+
+test('admin appointment list applies inclusive date range filters', async () => {
+  const originalFind = Appointment.find;
+  const originalCountDocuments = Appointment.countDocuments;
+  let capturedFilter;
+  Appointment.find = (filter) => {
+    capturedFilter = filter;
+    return {
+      sort() {
+        return { skip() { return { limit: async () => [] }; } };
+      },
+    };
+  };
+  Appointment.countDocuments = async (filter) => {
+    assert.deepEqual(filter, capturedFilter);
+    return 0;
+  };
+  try {
+    const res = response();
+    await listAllAppointments({
+      query: { fromDate: '2026-12-01', toDate: '2026-12-31', status: 'Confirmed' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(capturedFilter, {
+      status: 'Confirmed',
+      appointmentDate: { $gte: '2026-12-01', $lte: '2026-12-31' },
+    });
+  } finally {
+    Appointment.find = originalFind;
+    Appointment.countDocuments = originalCountDocuments;
+  }
+});
