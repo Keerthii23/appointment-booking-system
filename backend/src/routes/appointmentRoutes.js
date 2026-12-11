@@ -4,9 +4,11 @@ import {
   getAppointments,
   getAppointmentById,
 } from '../controllers/appointmentController.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = Router();
 
+router.use(requireAuth);
 router.post('/', createAppointment);
 router.get('/', getAppointments);
 router.get('/:id', getAppointmentById);
