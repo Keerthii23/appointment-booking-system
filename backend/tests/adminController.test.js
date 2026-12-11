@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listAllAppointments, updateAppointmentStatus } from '../src/controllers/adminController.js';
+import { getAppointmentSummary, listAllAppointments, updateAppointmentStatus } from '../src/controllers/adminController.js';
+import Appointment from '../src/models/Appointment.js';
 import { requireAdmin } from '../src/middleware/requireAdmin.js';
 import User from '../src/models/User.js';
 
@@ -54,5 +55,41 @@ test('requireAdmin permits an account with the administrator role', async () => 
     assert.equal(nextCalled, true);
   } finally {
     User.findById = originalFindById;
+  }
+});
+
+
+test('admin appointment summary aggregates counts and fills missing statuses with zero', async () => {
+  const originalAggregate = Appointment.aggregate;
+  let pipeline;
+  Appointment.aggregate = async (value) => {
+    pipeline = value;
+    return [{ _id: 'Pending', count: 3 }, { _id: 'Completed', count: 2 }];
+  };
+  try {
+    const res = mockResponse();
+    await getAppointmentSummary({}, res, () => {});
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(pipeline, [{ $group: { _id: '$status', count: { $sum: 1 } } }]);
+    assert.deepEqual(res.body.data, {
+      total: 5,
+      active: 3,
+      byStatus: { Pending: 3, Confirmed: 0, Completed: 2, Cancelled: 0 },
+    });
+  } finally {
+    Appointment.aggregate = originalAggregate;
+  }
+});
+
+test('admin appointment summary forwards database errors to error middleware', async () => {
+  const originalAggregate = Appointment.aggregate;
+  const failure = new Error('summary aggregation failed');
+  Appointment.aggregate = async () => { throw failure; };
+  try {
+    let forwarded;
+    await getAppointmentSummary({}, mockResponse(), (error) => { forwarded = error; });
+    assert.equal(forwarded, failure);
+  } finally {
+    Appointment.aggregate = originalAggregate;
   }
 });
