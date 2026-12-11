@@ -12,7 +12,8 @@ app.use(
     origin: env.clientUrl,
   })
 );
-app.use(express.json());
+// Keep untrusted JSON payloads bounded to reduce memory-exhaustion risk.
+app.use(express.json({ limit: '32kb' }));
 
 // API routes
 app.use('/api', apiRoutes);
