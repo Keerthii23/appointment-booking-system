@@ -228,3 +228,35 @@ test('login rejects an incorrect password with a generic unauthorized response',
     User.findOne = originalFindOne;
   }
 });
+
+test('register maps a concurrent duplicate-email database conflict to HTTP 409', async () => {
+  const originalSecret = env.jwtSecret;
+  const originalFindOne = User.findOne;
+  const originalCreate = User.create;
+  env.jwtSecret = 'test-secret';
+  User.findOne = async () => null;
+  User.create = async () => {
+    const error = new Error('duplicate key');
+    error.code = 11000;
+    error.keyPattern = { email: 1 };
+    throw error;
+  };
+
+  try {
+    const res = createRes();
+    await register({
+      body: {
+        fullName: 'Jane Doe',
+        email: 'jane@example.com',
+        phone: '9876543210',
+        password: 'correct-horse-battery',
+      },
+    }, res, (error) => { throw error; });
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.message, 'An account with this email already exists.');
+  } finally {
+    env.jwtSecret = originalSecret;
+    User.findOne = originalFindOne;
+    User.create = originalCreate;
+  }
+});
