@@ -25,6 +25,28 @@ test('createAppointment rejects missing service and schedule fields', async () =
   assert.match(res.body.message, /Service/);
 });
 
+test('createAppointment rejects unknown services and mismatched service names before database access', async () => {
+  for (const body of [
+    {
+      serviceId: 'unlisted-service',
+      serviceName: 'Unlisted Service',
+      appointmentDate: '2099-12-21',
+      appointmentTime: '10:30',
+    },
+    {
+      serviceId: 'general-health-checkup',
+      serviceName: 'Premium Health Check-up',
+      appointmentDate: '2099-12-21',
+      appointmentTime: '10:30',
+    },
+  ]) {
+    const res = createMockRes();
+    await createAppointment({ body, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /Service/);
+  }
+});
+
 test('createAppointment rejects a non-ISO appointment date', async () => {
   const res = createMockRes();
   await createAppointment({
@@ -232,6 +254,22 @@ test('getAppointmentAvailability validates the requested date and service', asyn
   await getAppointmentAvailability({ query: { serviceId: '', date: '2026-12-20' } }, res, () => {});
   assert.equal(res.statusCode, 400);
   assert.match(res.body.message, /service ID and date/);
+});
+
+test('getAppointmentAvailability rejects service IDs outside the catalog before querying MongoDB', async () => {
+  const originalFind = Appointment.find;
+  let queried = false;
+  Appointment.find = () => { queried = true; throw new Error('Database should not be queried'); };
+  try {
+    const res = createMockRes();
+    await getAppointmentAvailability({
+      query: { serviceId: 'unlisted-service', date: '2099-12-21' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 400);
+    assert.equal(queried, false);
+  } finally {
+    Appointment.find = originalFind;
+  }
 });
 
 test('getAppointmentAvailability marks database-booked times unavailable', async () => {
