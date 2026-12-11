@@ -3,6 +3,7 @@ import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import { getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
 import { getAllowedNextStatuses } from '../utils/appointmentStatus.js';
+import { getValidPage } from '../utils/pagination.js';
 import '../styles/DashboardPage.css';
 
 const STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
@@ -24,6 +25,11 @@ function AdminDashboardPage({ onLogout }) {
     setError('');
     try {
       const response = await getAdminAppointmentsPage({ page, limit: 10, status: filter, fromDate, toDate });
+      const validPage = getValidPage(page, response.pagination.totalPages);
+      if (validPage !== page) {
+        setPage(validPage);
+        return;
+      }
       setAppointments(response.data);
       setPagination(response.pagination);
     } catch (requestError) {
