@@ -3,7 +3,7 @@ import Appointment from '../models/Appointment.js';
 import User from '../models/User.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;\nconst BASE_TIME_SLOTS = ['09:00', '09:45', '10:30', '11:15', '13:00', '13:45', '14:30', '15:15', '16:00'];
 
 /**
  * Create an appointment for the authenticated account.
@@ -79,6 +79,38 @@ export const getAppointmentById = async (req, res, next) => {
     }
 
     return res.status(200).json({ status: 'success', data: appointment });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+/** Public availability lookup; it returns slot states, never customer information. */
+export const getAppointmentAvailability = async (req, res, next) => {
+  try {
+    const { serviceId, date } = req.query;
+    if (typeof serviceId !== 'string' || !serviceId.trim() ||
+        typeof date !== 'string' || !DATE_REGEX.test(date)) {
+      return res.status(400).json({ status: 'error', message: 'A service ID and date in YYYY-MM-DD format are required.' });
+    }
+
+    const parsedDate = new Date(`${date}T00:00:00.000Z`);
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
+      return res.status(400).json({ status: 'error', message: 'Please provide a valid calendar date.' });
+    }
+
+    const bookedAppointments = await Appointment.find({
+      serviceId: serviceId.trim(),
+      appointmentDate: date,
+      status: { $ne: 'Cancelled' },
+    }).select('appointmentTime -_id').lean();
+    const bookedTimes = new Set(bookedAppointments.map((appointment) => appointment.appointmentTime));
+    const isSunday = parsedDate.getUTCDay() === 0;
+    const slots = (isSunday ? [] : BASE_TIME_SLOTS).map((time) => ({
+      time,
+      available: !bookedTimes.has(time),
+    }));
+
+    return res.status(200).json({ status: 'success', data: { serviceId: serviceId.trim(), date, slots } });
   } catch (error) {
     return next(error);
   }
