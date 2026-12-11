@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
-import { getAdminAppointments, updateAdminAppointmentStatus } from '../services/api.js';
+import { getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
 import '../styles/DashboardPage.css';
 
 const STATUSES = ['Confirmed', 'Pending', 'Completed', 'Cancelled'];
@@ -12,18 +12,24 @@ function AdminDashboardPage({ onLogout }) {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState('');
   const [error, setError] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 0, hasNextPage: false, hasPreviousPage: false });
 
   const loadAppointments = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      setAppointments(await getAdminAppointments(filter));
+      const response = await getAdminAppointmentsPage({ page, limit: 10, status: filter, fromDate, toDate });
+      setAppointments(response.data);
+      setPagination(response.pagination);
     } catch (requestError) {
       setError(requestError.message || 'Unable to load appointments.');
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, fromDate, toDate, page]);
 
   useEffect(() => { loadAppointments(); }, [loadAppointments]);
 
@@ -60,11 +66,13 @@ function AdminDashboardPage({ onLogout }) {
           <h2>All Appointments ({appointments.length})</h2>
           <label>
             Filter by status{' '}
-            <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+            <select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
               <option value="">All statuses</option>
               {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
           </label>
+          <label>From date <input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} /></label>
+          <label>To date <input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => { setToDate(event.target.value); setPage(1); }} /></label>
         </div>
 
         {loading ? (
@@ -97,6 +105,15 @@ function AdminDashboardPage({ onLogout }) {
                 </div>
               </Card>
             ))}
+          </div>
+        )}
+        {!loading && pagination.totalPages > 1 && (
+          <div className="dashboard-section-header" aria-label="Admin appointment pagination">
+            <span>Page {pagination.page} of {pagination.totalPages} · {pagination.total} appointments</span>
+            <div className="dashboard-nav">
+              <Button variant="secondary" disabled={!pagination.hasPreviousPage} onClick={() => setPage((current) => current - 1)}>Previous</Button>
+              <Button variant="secondary" disabled={!pagination.hasNextPage} onClick={() => setPage((current) => current + 1)}>Next</Button>
+            </div>
           </div>
         )}
       </section>
