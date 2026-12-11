@@ -109,3 +109,32 @@ export const updateAppointmentStatus = async (req, res, next) => {
     return next(error);
   }
 };
+
+/** Admin dashboard summary using one grouped database query. */
+export const getAppointmentSummary = async (_req, res, next) => {
+  try {
+    const groupedStatuses = await Appointment.aggregate([
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]);
+    const byStatus = {
+      Pending: 0,
+      Confirmed: 0,
+      Completed: 0,
+      Cancelled: 0,
+    };
+    for (const item of groupedStatuses) {
+      if (Object.hasOwn(byStatus, item._id)) byStatus[item._id] = item.count;
+    }
+    const total = Object.values(byStatus).reduce((sum, count) => sum + count, 0);
+    return res.status(200).json({
+      status: 'success',
+      data: {
+        total,
+        active: byStatus.Pending + byStatus.Confirmed,
+        byStatus,
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
