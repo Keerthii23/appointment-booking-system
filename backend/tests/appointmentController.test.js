@@ -206,6 +206,52 @@ test('getAppointments returns paginated records and metadata scoped to the user'
   }
 });
 
+test('getAppointmentById scopes the lookup to the signed-in account', async () => {
+  const originalFindOne = Appointment.findOne;
+  const appointmentId = '507f1f77bcf86cd799439012';
+  const userId = '507f1f77bcf86cd799439011';
+  let capturedFilter;
+  Appointment.findOne = async (filter) => {
+    capturedFilter = filter;
+    return null;
+  };
+
+  try {
+    const res = createMockRes();
+    await getAppointmentById({
+      params: { id: appointmentId },
+      user: { id: userId },
+    }, res, () => {});
+    assert.equal(res.statusCode, 404);
+    assert.deepEqual(capturedFilter, { _id: appointmentId, userId });
+  } finally {
+    Appointment.findOne = originalFindOne;
+  }
+});
+
+test('getAppointmentById returns the record when it belongs to the signed-in account', async () => {
+  const originalFindOne = Appointment.findOne;
+  const appointment = { _id: '507f1f77bcf86cd799439012', status: 'Confirmed' };
+  let capturedFilter;
+  Appointment.findOne = async (filter) => {
+    capturedFilter = filter;
+    return appointment;
+  };
+
+  try {
+    const res = createMockRes();
+    await getAppointmentById({
+      params: { id: appointment._id },
+      user: { id: '507f1f77bcf86cd799439011' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.data, appointment);
+    assert.equal(capturedFilter.userId, '507f1f77bcf86cd799439011');
+  } finally {
+    Appointment.findOne = originalFindOne;
+  }
+});
+
 test('getAppointmentById rejects an invalid MongoDB ObjectId', async () => {
   const res = createMockRes();
   await getAppointmentById({ params: { id: 'invalid-id' }, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
