@@ -60,3 +60,8 @@ export const getAppointmentAvailability = async (serviceId, date) => {
   const response = await request(`/appointments/availability?${params.toString()}`);
   return Array.isArray(response.data?.slots) ? response.data.slots : [];
 };
+
+export const cancelAppointment = (appointmentId) =>
+  request(`/appointments/${encodeURIComponent(appointmentId)}/cancel`, {
+    method: 'PATCH',
+  }, true);
