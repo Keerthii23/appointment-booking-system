@@ -96,10 +96,7 @@ function AppointmentCalendar({ selectedDate = null, onSelectDate }) {
         className={classNames.join(' ')}
         disabled={isUnavailable}
         aria-pressed={isSelected}
-        aria-label={`${MONTHS[viewMonth]} ${day}, ${viewYear}${
-          isToday ? ' (Today)' : '',
-          isSunday ? ' (Unavailable: closed on Sundays)' : ''
-        }`}
+        aria-label={`${MONTHS[viewMonth]} ${day}, ${viewYear}${isToday ? ' (Today)' : ''}${isSunday ? ' (Unavailable: closed on Sundays)' : ''}`}
         onClick={() => handleDateClick(day)}
       >
         {day}
