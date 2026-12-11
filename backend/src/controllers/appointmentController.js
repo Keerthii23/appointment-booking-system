@@ -122,7 +122,7 @@ export const getAppointmentById = async (req, res, next) => {
 export const getAppointmentAvailability = async (req, res, next) => {
   try {
     const { serviceId, date } = req.query;
-    if (typeof serviceId !== 'string' || !serviceId.trim() ||
+    if (typeof serviceId !== 'string' || !serviceId.trim() || serviceId.trim().length > 100 ||
         typeof date !== 'string' || !DATE_REGEX.test(date)) {
       return res.status(400).json({ status: 'error', message: 'A service ID and date in YYYY-MM-DD format are required.' });
     }
