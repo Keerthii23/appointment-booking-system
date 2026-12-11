@@ -1,21 +1,8 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
-const SESSION_KEY = 'appointment-booking-session';
+import { clearSession, getSession, saveSession } from './session.js';
 
-export const getSession = () => {
-  try {
-    return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-  } catch {
-    return null;
-  }
-};
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || '/api';
 
-export const saveSession = (session) => {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-};
-
-export const clearSession = () => {
-  sessionStorage.removeItem(SESSION_KEY);
-};
+export { clearSession, getSession, saveSession };
 
 const request = async (path, options = {}, authenticated = false) => {
   const headers = { 'Content-Type': 'application/json', ...options.headers };

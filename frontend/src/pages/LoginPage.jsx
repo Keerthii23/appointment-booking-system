@@ -36,7 +36,7 @@ function LoginPage({ onAuthenticated }) {
     setSubmitting(true);
     try {
       const response = await loginAccount({ email: formData.email.trim(), password: formData.password });
-      saveSession(response.data);
+      saveSession(response.data, formData.rememberMe);
       onAuthenticated?.(response.data);
       window.location.hash = response.data.user?.role === 'admin' ? '#admin' : '#dashboard';
     } catch (error) {
