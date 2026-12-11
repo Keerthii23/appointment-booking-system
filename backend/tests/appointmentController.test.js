@@ -277,3 +277,29 @@ test('cancelAppointment rejects invalid appointment IDs', async () => {
   await cancelAppointment({ params: { id: 'bad-id' }, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
   assert.equal(res.statusCode, 400);
 });
+
+test('createAppointment rejects non-string service fields without throwing', async () => {
+  const res = createMockRes();
+  await createAppointment({
+    body: {
+      serviceId: 42,
+      serviceName: { name: 'Consultation' },
+      appointmentDate: '2099-12-21',
+      appointmentTime: '10:30',
+    },
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /Service/);
+});
+
+test('createAppointment rejects service identifiers and names beyond their limits', async () => {
+  for (const body of [
+    { serviceId: 'x'.repeat(101), serviceName: 'Consultation', appointmentDate: '2099-12-21', appointmentTime: '10:30' },
+    { serviceId: 'consultation', serviceName: 'x'.repeat(121), appointmentDate: '2099-12-21', appointmentTime: '10:30' },
+  ]) {
+    const res = createMockRes();
+    await createAppointment({ body, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
+    assert.equal(res.statusCode, 400);
+  }
+});
