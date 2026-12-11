@@ -3,8 +3,8 @@ import User from '../models/User.js';
 import { env } from '../config/env.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_REGEX = /^[+]?[\d\s()-]{7,15}$/;
+const EMAIL_REGEX = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const PHONE_REGEX = /^[+]?[\\d\\s()-]{7,15}$/;
 
 const createToken = (userId) => {
   if (!env.jwtSecret) throw new Error('JWT_SECRET must be configured before authentication can be used.');
@@ -27,9 +27,9 @@ export const register = async (req, res, next) => {
   if (!env.jwtSecret) return res.status(503).json({ status: 'error', message: 'Authentication is not configured on the server.' });
   try {
     const { fullName, email, phone, password } = req.body;
-    if (!fullName?.trim() || fullName.trim().length > 100 ||
-        !email || !EMAIL_REGEX.test(email.trim()) ||
-        !phone || !PHONE_REGEX.test(phone.trim()) ||
+    if (typeof fullName !== 'string' || !fullName.trim() || fullName.trim().length > 100 ||
+        typeof email !== 'string' || !EMAIL_REGEX.test(email.trim()) ||
+        typeof phone !== 'string' || !PHONE_REGEX.test(phone.trim()) ||
         typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({ status: 'error', message: 'Provide a name, valid email, valid phone number, and password of at least 8 characters.' });
     }
