@@ -44,6 +44,9 @@ export const createAppointment = async (req, res, next) => {
 
     return res.status(201).json({ status: 'success', data: appointment });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ status: 'error', message: 'This appointment slot has just been booked. Please choose another available time.' });
+    }
     return next(error);
   }
 };
