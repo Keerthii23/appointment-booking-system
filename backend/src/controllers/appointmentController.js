@@ -3,7 +3,8 @@ import Appointment from '../models/Appointment.js';
 import User from '../models/User.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;\nconst BASE_TIME_SLOTS = ['09:00', '09:45', '10:30', '11:15', '13:00', '13:45', '14:30', '15:15', '16:00'];
+const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const BASE_TIME_SLOTS = ['09:00', '09:45', '10:30', '11:15', '13:00', '13:45', '14:30', '15:15', '16:00'];
 
 /**
  * Create an appointment for the authenticated account.
