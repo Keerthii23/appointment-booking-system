@@ -29,8 +29,8 @@ test('createAppointment rejects a non-ISO appointment date', async () => {
   const res = createMockRes();
   await createAppointment({
     body: {
-      serviceId: 'consultation',
-      serviceName: 'Consultation',
+      serviceId: 'general-health-checkup',
+      serviceName: 'General Health Check-up',
       appointmentDate: 'Dec 20, 2026',
       appointmentTime: '10:30 AM',
     },
@@ -44,8 +44,8 @@ test('createAppointment rejects an invalid 24-hour time', async () => {
   const res = createMockRes();
   await createAppointment({
     body: {
-      serviceId: 'consultation',
-      serviceName: 'Consultation',
+      serviceId: 'general-health-checkup',
+      serviceName: 'General Health Check-up',
       appointmentDate: '2026-12-20',
       appointmentTime: '25:90',
     },
@@ -59,8 +59,8 @@ test('createAppointment rejects times outside the published availability slots',
   const res = createMockRes();
   await createAppointment({
     body: {
-      serviceId: 'consultation',
-      serviceName: 'Consultation',
+      serviceId: 'general-health-checkup',
+      serviceName: 'General Health Check-up',
       appointmentDate: '2099-12-21',
       appointmentTime: '12:00',
     },
@@ -74,8 +74,8 @@ test('createAppointment rejects Sunday bookings', async () => {
   const res = createMockRes();
   await createAppointment({
     body: {
-      serviceId: 'consultation',
-      serviceName: 'Consultation',
+      serviceId: 'general-health-checkup',
+      serviceName: 'General Health Check-up',
       appointmentDate: '2099-12-20',
       appointmentTime: '10:30',
     },
@@ -212,8 +212,8 @@ test('createAppointment returns HTTP 409 when the database rejects a duplicate s
     const res = createMockRes();
     await createAppointment({
       body: {
-        serviceId: 'consultation',
-        serviceName: 'Consultation',
+        serviceId: 'general-health-checkup',
+        serviceName: 'General Health Check-up',
         appointmentDate: '2099-12-21',
         appointmentTime: '10:30',
       },
@@ -247,7 +247,7 @@ test('getAppointmentAvailability marks database-booked times unavailable', async
   try {
     const res = createMockRes();
     await getAppointmentAvailability({
-      query: { serviceId: 'consultation', date: '2099-12-21' },
+      query: { serviceId: 'general-health-checkup', date: '2099-12-21' },
     }, res, () => {});
     assert.equal(res.statusCode, 200);
     const morningSlot = res.body.data.slots.find((slot) => slot.time === '09:00');
@@ -295,7 +295,7 @@ test('createAppointment rejects non-string service fields without throwing', asy
   await createAppointment({
     body: {
       serviceId: 42,
-      serviceName: { name: 'Consultation' },
+      serviceName: { name: 'General Health Check-up' },
       appointmentDate: '2099-12-21',
       appointmentTime: '10:30',
     },
@@ -307,8 +307,8 @@ test('createAppointment rejects non-string service fields without throwing', asy
 
 test('createAppointment rejects service identifiers and names beyond their limits', async () => {
   for (const body of [
-    { serviceId: 'x'.repeat(101), serviceName: 'Consultation', appointmentDate: '2099-12-21', appointmentTime: '10:30' },
-    { serviceId: 'consultation', serviceName: 'x'.repeat(121), appointmentDate: '2099-12-21', appointmentTime: '10:30' },
+    { serviceId: 'x'.repeat(101), serviceName: 'General Health Check-up', appointmentDate: '2099-12-21', appointmentTime: '10:30' },
+    { serviceId: 'general-health-checkup', serviceName: 'x'.repeat(121), appointmentDate: '2099-12-21', appointmentTime: '10:30' },
   ]) {
     const res = createMockRes();
     await createAppointment({ body, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
@@ -363,7 +363,7 @@ test('getAppointmentAvailability rejects dates in the past before querying Mongo
   Appointment.find = () => { queried = true; throw new Error('Database should not be queried'); };
   try {
     const res = createMockRes();
-    await getAppointmentAvailability({ query: { serviceId: 'consultation', date: '2000-01-01' } }, res, () => {});
+    await getAppointmentAvailability({ query: { serviceId: 'general-health-checkup', date: '2000-01-01' } }, res, () => {});
     assert.equal(res.statusCode, 400);
     assert.match(res.body.message, /today or a future date/);
     assert.equal(queried, false);
