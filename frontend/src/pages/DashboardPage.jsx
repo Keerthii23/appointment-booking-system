@@ -13,13 +13,14 @@ function DashboardPage({ onLogout }) {
   const [error, setError] = useState('');
   const [cancellingId, setCancellingId] = useState('');
   const [page, setPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState('');
   const [pagination, setPagination] = useState({ page: 1, totalPages: 0, hasNextPage: false, hasPreviousPage: false });
 
   const fetchAppointments = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const response = await getAppointmentsPage({ page, limit: 10 });
+      const response = await getAppointmentsPage({ page, limit: 10, status: statusFilter });
       setAppointments(response.data);
       setPagination(response.pagination);
     } catch (err) {
@@ -27,7 +28,7 @@ function DashboardPage({ onLogout }) {
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  }, [page, statusFilter]);
 
   useEffect(() => {
     fetchAppointments();
@@ -56,7 +57,7 @@ function DashboardPage({ onLogout }) {
   );
 
   const summaryStats = [
-    { id: 'total', label: 'All Appointments', value: pagination.total },
+    { id: 'total', label: statusFilter ? 'Matching Appointments' : 'All Appointments', value: pagination.total },
     {
       id: 'upcoming',
       label: 'Upcoming on This Page',
@@ -134,6 +135,16 @@ function DashboardPage({ onLogout }) {
       <section id="upcoming-appointments" className="dashboard-section">
         <div className="dashboard-section-header">
           <h2>Upcoming Appointments</h2>
+          <label className="appointment-filter-label">
+            Filter by status{' '}
+            <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}>
+              <option value="">All statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </label>
           <Button
             variant="primary"
             onClick={() => {
