@@ -54,6 +54,36 @@ test('createAppointment rejects an invalid 24-hour time', async () => {
   assert.match(res.body.message, /HH:mm/);
 });
 
+test('createAppointment rejects times outside the published availability slots', async () => {
+  const res = createMockRes();
+  await createAppointment({
+    body: {
+      serviceId: 'consultation',
+      serviceName: 'Consultation',
+      appointmentDate: '2099-12-21',
+      appointmentTime: '12:00',
+    },
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /available appointment time/);
+});
+
+test('createAppointment rejects Sunday bookings', async () => {
+  const res = createMockRes();
+  await createAppointment({
+    body: {
+      serviceId: 'consultation',
+      serviceName: 'Consultation',
+      appointmentDate: '2099-12-20',
+      appointmentTime: '10:30',
+    },
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /Sundays/);
+});
+
 test('getAppointmentById rejects an invalid MongoDB ObjectId', async () => {
   const res = createMockRes();
   await getAppointmentById({ params: { id: 'invalid-id' }, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
@@ -99,7 +129,7 @@ test('createAppointment returns HTTP 409 when the database rejects a duplicate s
       body: {
         serviceId: 'consultation',
         serviceName: 'Consultation',
-        appointmentDate: '2099-12-20',
+        appointmentDate: '2099-12-21',
         appointmentTime: '10:30',
       },
       user: { id: '507f1f77bcf86cd799439011' },
