@@ -19,11 +19,13 @@ test('admin appointment list rejects invalid pagination values', async () => {
 test('admin appointment list returns paginated records and totals', async () => {
   const originalFind = Appointment.find;
   const originalCountDocuments = Appointment.countDocuments;
+  let capturedSort;
   let skipValue;
   let limitValue;
   const appointments = [{ _id: 'a1' }];
   Appointment.find = () => ({
-    sort() {
+    sort(value) {
+      capturedSort = value;
       return {
         skip(value) {
           skipValue = value;
@@ -38,6 +40,7 @@ test('admin appointment list returns paginated records and totals', async () => 
     const res = response();
     await listAllAppointments({ query: { page: '3', limit: '10' } }, res, () => {});
     assert.equal(res.statusCode, 200);
+    assert.deepEqual(capturedSort, { appointmentDate: 1, appointmentTime: 1, _id: 1 });
     assert.equal(skipValue, 20);
     assert.equal(limitValue, 10);
     assert.equal(res.body.pagination.total, 31);
