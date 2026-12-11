@@ -66,3 +66,6 @@ export const createRateLimiter = ({
 // store is suitable for a single application instance; use a shared store such as
 // Redis before running multiple backend instances.
 export const authRateLimiter = createRateLimiter();
+
+// Public availability lookups hit MongoDB, so keep anonymous schedule scans bounded.
+export const availabilityRateLimiter = createRateLimiter({ max: 60 });
