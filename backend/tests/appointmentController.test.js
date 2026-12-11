@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createAppointment,
+  cancelAppointment,
   getAppointmentAvailability,
   getAppointmentById,
 } from '../src/controllers/appointmentController.js';
@@ -74,6 +75,7 @@ test('appointment schema has a unique index for each service date and time slot'
   assert.ok(slotIndex, 'expected a unique appointment slot index');
   assert.deepEqual(slotIndex[0], { serviceId: 1, appointmentDate: 1, appointmentTime: 1 });
   assert.equal(slotIndex[1].unique, true);
+  assert.deepEqual(slotIndex[1].partialFilterExpression, { status: { $in: ['Confirmed', 'Pending'] } });
 });
 
 test('createAppointment returns HTTP 409 when the database rejects a duplicate slot', async () => {
@@ -140,4 +142,35 @@ test('getAppointmentAvailability marks database-booked times unavailable', async
   } finally {
     Appointment.find = originalFind;
   }
+});
+
+test('cancelAppointment updates only an active appointment owned by the signed-in user', async () => {
+  const originalFindOneAndUpdate = Appointment.findOneAndUpdate;
+  let capturedFilter;
+  Appointment.findOneAndUpdate = async (filter, update, options) => {
+    capturedFilter = filter;
+    assert.deepEqual(update, { $set: { status: 'Cancelled' } });
+    assert.equal(options.new, true);
+    return { _id: '507f1f77bcf86cd799439012', status: 'Cancelled' };
+  };
+
+  try {
+    const res = createMockRes();
+    await cancelAppointment({
+      params: { id: '507f1f77bcf86cd799439012' },
+      user: { id: '507f1f77bcf86cd799439011' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.status, 'Cancelled');
+    assert.equal(capturedFilter.userId, '507f1f77bcf86cd799439011');
+    assert.deepEqual(capturedFilter.status, { $in: ['Confirmed', 'Pending'] });
+  } finally {
+    Appointment.findOneAndUpdate = originalFindOneAndUpdate;
+  }
+});
+
+test('cancelAppointment rejects invalid appointment IDs', async () => {
+  const res = createMockRes();
+  await cancelAppointment({ params: { id: 'bad-id' }, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
+  assert.equal(res.statusCode, 400);
 });
