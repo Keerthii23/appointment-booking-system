@@ -7,8 +7,8 @@ const validAppointment = {
   customerName: 'Test Customer',
   email: 'customer@example.com',
   phone: '9876543210',
-  serviceId: 'consultation',
-  serviceName: 'Consultation',
+  serviceId: 'general-health-checkup',
+  serviceName: 'General Health Check-up',
   appointmentDate: '2099-12-21',
   appointmentTime: '10:30',
 };
