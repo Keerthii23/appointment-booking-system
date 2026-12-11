@@ -170,3 +170,46 @@ test('admin appointment list rejects a reversed date range before querying Mongo
     Appointment.find = originalFind;
   }
 });
+
+
+test('admin status updates accept every transition exposed by the dashboard and reject the rest', async () => {
+  const originalFindOneAndUpdate = Appointment.findOneAndUpdate;
+  const originalExists = Appointment.exists;
+  const allowedTransitions = {
+    Pending: ['Pending'],
+    Confirmed: ['Pending', 'Confirmed'],
+    Completed: ['Confirmed', 'Completed'],
+    Cancelled: ['Pending', 'Confirmed', 'Cancelled'],
+  };
+  Appointment.findOneAndUpdate = async (filter, update) => {
+    assert.deepEqual(update, { $set: { status: update.$set.status } });
+    return filter.status.$in.includes(currentStatus)
+      ? { _id: '507f1f77bcf86cd799439011', status: update.$set.status }
+      : null;
+  };
+  Appointment.exists = async () => true;
+
+  let currentStatus;
+  try {
+    for (const [fromStatus, nextStatuses] of Object.entries(allowedTransitions)) {
+      currentStatus = fromStatus;
+      for (const requestedStatus of Object.keys(allowedTransitions)) {
+        const res = mockResponse();
+        await updateAppointmentStatus({
+          params: { id: '507f1f77bcf86cd799439011' },
+          body: { status: requestedStatus },
+        }, res, () => {});
+
+        const shouldAllow = nextStatuses.includes(requestedStatus);
+        assert.equal(
+          res.statusCode,
+          shouldAllow ? 200 : 409,
+          `expected ${fromStatus} -> ${requestedStatus} to be ${shouldAllow ? 'allowed' : 'rejected'}`,
+        );
+      }
+    }
+  } finally {
+    Appointment.findOneAndUpdate = originalFindOneAndUpdate;
+    Appointment.exists = originalExists;
+  }
+});
