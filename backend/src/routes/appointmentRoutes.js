@@ -1,12 +1,16 @@
 import { Router } from 'express';
 import {
   createAppointment,
+  getAppointmentAvailability,
   getAppointments,
   getAppointmentById,
 } from '../controllers/appointmentController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = Router();
+
+// Availability is public and contains no customer or appointment-owner data.
+router.get('/availability', getAppointmentAvailability);
 
 router.use(requireAuth);
 router.post('/', createAppointment);
