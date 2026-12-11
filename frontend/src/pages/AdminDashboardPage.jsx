@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import { getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
-import { getAllowedNextStatuses } from '../utils/appointmentStatus.js';
 import '../styles/DashboardPage.css';
 
 const STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
