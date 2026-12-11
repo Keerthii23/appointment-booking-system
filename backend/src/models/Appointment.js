@@ -55,6 +55,12 @@ const appointmentSchema = new mongoose.Schema(
 // Supports the customer history query and its newest-first sort without a blocking in-memory sort.
 appointmentSchema.index({ userId: 1, createdAt: -1 }, { name: 'customer_appointment_history' });
 
+// Supports availability lookups by service, date, and non-cancelled status.
+appointmentSchema.index(
+  { serviceId: 1, appointmentDate: 1, status: 1, appointmentTime: 1 },
+  { name: 'appointment_availability_lookup' }
+);
+
 // The database enforces one active booking per service, date, and time slot.
 // This unique index also prevents race-condition double bookings.
 appointmentSchema.index(
