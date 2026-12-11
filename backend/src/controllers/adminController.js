@@ -2,10 +2,11 @@ import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
 
 const VALID_STATUSES = new Set(['Confirmed', 'Pending', 'Completed', 'Cancelled']);
+// Keep this inverse transition map aligned with frontend/src/utils/appointmentStatus.js.
 const ALLOWED_PREVIOUS_STATUSES = {
-  Pending: ['Pending'],
-  Confirmed: ['Pending', 'Confirmed'],
-  Completed: ['Confirmed', 'Completed'],
+  Pending: ['Pending', 'Confirmed', 'Cancelled'],
+  Confirmed: ['Confirmed', 'Completed', 'Cancelled'],
+  Completed: ['Completed'],
   Cancelled: ['Pending', 'Confirmed', 'Cancelled'],
 };
 
