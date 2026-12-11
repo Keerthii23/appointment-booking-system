@@ -9,6 +9,7 @@ import RegisterPage from './pages/RegisterPage.jsx';
 import ServiceDetailsPage from './pages/ServiceDetailsPage.jsx';
 import ServicesPage from './pages/ServicesPage.jsx';
 import { clearSession, getSession } from './services/api.js';
+import { subscribeToSessionExpiration } from './services/session.js';
 import './styles/App.css';
 
 function App() {
@@ -20,6 +21,12 @@ function App() {
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
+
+  useEffect(() => subscribeToSessionExpiration(() => {
+    setSession(null);
+    setRoute('#login');
+    if (window.location.hash !== '#login') window.location.hash = '#login';
+  }), []);
 
   const handleAuthenticated = (nextSession) => setSession(nextSession);
   const handleLogout = () => {

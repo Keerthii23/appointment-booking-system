@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clearSession, getSession, saveSession } from '../src/services/session.js';
+import { clearSession, expireSession, getSession, saveSession, subscribeToSessionExpiration } from '../src/services/session.js';
 
 const createStorage = () => {
   const values = new Map();
@@ -76,4 +76,29 @@ test('clearSession removes the session from both browser storage locations', () 
     assert.equal(sessionStorage.getItem('appointment-booking-session'), null);
     assert.equal(localStorage.getItem('appointment-booking-session'), null);
   });
+});
+
+test('expiring an authenticated session clears both storages and notifies subscribers', () => {
+  const sessionStorage = createStorage();
+  const localStorage = createStorage();
+  let notifications = 0;
+
+  withBrowserStorage(sessionStorage, localStorage, () => {
+    saveSession({ token: 'expired-token' }, true);
+    const unsubscribe = subscribeToSessionExpiration(() => { notifications += 1; });
+    expireSession();
+
+    assert.equal(getSession(), null);
+    assert.equal(sessionStorage.getItem('appointment-booking-session'), null);
+    assert.equal(localStorage.getItem('appointment-booking-session'), null);
+    assert.equal(notifications, 1);
+
+    unsubscribe();
+    expireSession();
+    assert.equal(notifications, 1);
+  });
+});
+
+test('session expiration ignores non-function subscribers', () => {
+  assert.doesNotThrow(() => subscribeToSessionExpiration(null));
 });
