@@ -53,5 +53,12 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// The database enforces one active booking per service, date, and time slot.
+// This unique index also prevents race-condition double bookings.
+appointmentSchema.index(
+  { serviceId: 1, appointmentDate: 1, appointmentTime: 1 },
+  { unique: true, name: 'unique_service_appointment_slot' }
+);
+
 const Appointment = mongoose.model('Appointment', appointmentSchema);
 export default Appointment;
