@@ -260,3 +260,22 @@ test('register maps a concurrent duplicate-email database conflict to HTTP 409',
     User.create = originalCreate;
   }
 });
+
+test('login returns the same unauthorized response for an unknown email', async () => {
+  const originalSecret = env.jwtSecret;
+  const originalFindOne = User.findOne;
+  env.jwtSecret = 'test-secret';
+  User.findOne = () => ({ select: async () => null });
+
+  try {
+    const res = createRes();
+    await login({
+      body: { email: 'unknown@example.com', password: 'correct-horse-battery' },
+    }, res, (error) => { throw error; });
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.message, 'Invalid email or password.');
+  } finally {
+    env.jwtSecret = originalSecret;
+    User.findOne = originalFindOne;
+  }
+});
