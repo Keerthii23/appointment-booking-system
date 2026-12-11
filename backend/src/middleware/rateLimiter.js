@@ -62,10 +62,10 @@ export const createRateLimiter = ({
   };
 };
 
-// This limiter is deliberately scoped to authentication endpoints. The in-memory
-// store is suitable for a single application instance; use a shared store such as
-// Redis before running multiple backend instances.
-export const authRateLimiter = createRateLimiter();
+// Keep registration and login buckets independent so one flow cannot exhaust the other's quota.
+// These in-memory stores suit a single instance; use Redis before scaling to multiple instances.
+export const registrationRateLimiter = createRateLimiter();
+export const loginRateLimiter = createRateLimiter();
 
 // Public availability lookups hit MongoDB, so keep anonymous schedule scans bounded.
 export const availabilityRateLimiter = createRateLimiter({ max: 60 });
