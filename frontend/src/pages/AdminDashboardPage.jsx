@@ -27,6 +27,14 @@ function AdminDashboardPage({ onLogout }) {
 
   useEffect(() => { loadAppointments(); }, [loadAppointments]);
 
+  useEffect(() => {
+    let active = true;
+    getAdminAppointmentSummary()
+      .then((data) => { if (active) setSummary(data); })
+      .catch((requestError) => { if (active) setError(requestError.message || 'Unable to load appointment summary.'); });
+    return () => { active = false; };
+  }, []);
+
   const changeStatus = async (id, status) => {
     setUpdatingId(id);
     setError('');
@@ -55,9 +63,27 @@ function AdminDashboardPage({ onLogout }) {
 
       {error && <div className="dashboard-error-banner" role="alert">{error}</div>}
 
+      <section className="dashboard-summary" aria-label="Appointment summary">
+        <div className="summary-grid">
+          {[
+            { label: 'All appointments', value: summary.total },
+            { label: 'Active appointments', value: summary.active },
+            { label: 'Pending', value: summary.byStatus.Pending },
+            { label: 'Confirmed', value: summary.byStatus.Confirmed },
+            { label: 'Completed', value: summary.byStatus.Completed },
+            { label: 'Cancelled', value: summary.byStatus.Cancelled },
+          ].map((item) => (
+            <Card key={item.label} className="summary-card">
+              <span className="summary-label">{item.label}</span>
+              <strong className="summary-value">{item.value}</strong>
+            </Card>
+          ))}
+        </div>
+      </section>
+
       <section className="dashboard-section">
         <div className="dashboard-section-header">
-          <h2>All Appointments ({appointments.length})</h2>
+          <h2>All Appointments ({pagination.total ?? appointments.length})</h2>
           <label>
             Filter by status{' '}
             <select value={filter} onChange={(event) => setFilter(event.target.value)}>
