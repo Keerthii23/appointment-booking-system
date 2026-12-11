@@ -6,7 +6,6 @@ const appointmentSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      index: true,
     },
     customerName: {
       type: String,
@@ -52,6 +51,9 @@ const appointmentSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// Supports the customer history query and its newest-first sort without a blocking in-memory sort.
+appointmentSchema.index({ userId: 1, createdAt: -1 }, { name: 'customer_appointment_history' });
 
 // The database enforces one active booking per service, date, and time slot.
 // This unique index also prevents race-condition double bookings.
