@@ -47,3 +47,22 @@ export const clearSession = () => {
     }
   }
 };
+
+const expirationListeners = new Set();
+
+export const subscribeToSessionExpiration = (listener) => {
+  if (typeof listener !== 'function') return () => {};
+  expirationListeners.add(listener);
+  return () => expirationListeners.delete(listener);
+};
+
+export const expireSession = () => {
+  clearSession();
+  for (const listener of [...expirationListeners]) {
+    try {
+      listener();
+    } catch {
+      // A UI listener must not prevent other listeners or the failed request from completing.
+    }
+  }
+};
