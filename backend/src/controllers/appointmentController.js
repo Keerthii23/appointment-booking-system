@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
 import User from '../models/User.js';
+import { SERVICE_CATALOG, isValidService } from '../data/serviceCatalog.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -13,8 +14,7 @@ const BASE_TIME_SLOTS = ['09:00', '09:45', '10:30', '11:15', '13:00', '13:45', '
 export const createAppointment = async (req, res, next) => {
   try {
     const { serviceId, serviceName, appointmentDate, appointmentTime } = req.body;
-    if (typeof serviceId !== 'string' || !serviceId.trim() || serviceId.trim().length > 100 ||
-        typeof serviceName !== 'string' || !serviceName.trim() || serviceName.trim().length > 120 ||
+    if (!isValidService(serviceId, serviceName) ||
         typeof appointmentDate !== 'string' || !DATE_REGEX.test(appointmentDate) ||
         typeof appointmentTime !== 'string' || !TIME_REGEX.test(appointmentTime)) {
       return res.status(400).json({
@@ -131,7 +131,7 @@ export const getAppointmentById = async (req, res, next) => {
 export const getAppointmentAvailability = async (req, res, next) => {
   try {
     const { serviceId, date } = req.query;
-    if (typeof serviceId !== 'string' || !serviceId.trim() || serviceId.trim().length > 100 ||
+    if (typeof serviceId !== 'string' || !Object.hasOwn(SERVICE_CATALOG, serviceId.trim()) ||
         typeof date !== 'string' || !DATE_REGEX.test(date)) {
       return res.status(400).json({ status: 'error', message: 'A service ID and date in YYYY-MM-DD format are required.' });
     }
