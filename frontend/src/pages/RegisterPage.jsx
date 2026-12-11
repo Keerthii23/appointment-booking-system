@@ -53,7 +53,7 @@ function RegisterPage({ onAuthenticated }) {
       });
       saveSession(response.data);
       onAuthenticated?.(response.data);
-      window.location.hash = '#dashboard';
+      window.location.hash = response.data.user?.role === 'admin' ? '#admin' : '#dashboard';
     } catch (error) {
       setSubmitError(error.message || 'Unable to create your account. Please try again.');
     } finally {
