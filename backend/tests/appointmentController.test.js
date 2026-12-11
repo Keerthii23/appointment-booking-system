@@ -272,6 +272,27 @@ test('getAppointmentAvailability rejects service IDs outside the catalog before 
   }
 });
 
+test('getAppointmentAvailability returns no Sunday slots without querying MongoDB', async () => {
+  const originalFind = Appointment.find;
+  let queried = false;
+  Appointment.find = () => {
+    queried = true;
+    throw new Error('Sunday availability should not query MongoDB');
+  };
+
+  try {
+    const res = createMockRes();
+    await getAppointmentAvailability({
+      query: { serviceId: 'general-health-checkup', date: '2099-12-20' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.data.slots, []);
+    assert.equal(queried, false);
+  } finally {
+    Appointment.find = originalFind;
+  }
+});
+
 test('getAppointmentAvailability marks only active database bookings unavailable', async () => {
   const originalFind = Appointment.find;
   let capturedFilter;

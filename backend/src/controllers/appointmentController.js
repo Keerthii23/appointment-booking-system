@@ -145,14 +145,20 @@ export const getAppointmentAvailability = async (req, res, next) => {
       return res.status(400).json({ status: 'error', message: 'Availability can only be checked for today or a future date.' });
     }
 
+    if (parsedDate.getUTCDay() === 0) {
+      return res.status(200).json({
+        status: 'success',
+        data: { serviceId: serviceId.trim(), date, slots: [] },
+      });
+    }
+
     const bookedAppointments = await Appointment.find({
       serviceId: serviceId.trim(),
       appointmentDate: date,
       status: { $in: ['Pending', 'Confirmed'] },
     }).select('appointmentTime -_id').lean();
     const bookedTimes = new Set(bookedAppointments.map((appointment) => appointment.appointmentTime));
-    const isSunday = parsedDate.getUTCDay() === 0;
-    const slots = (isSunday ? [] : BASE_TIME_SLOTS).map((time) => ({
+    const slots = BASE_TIME_SLOTS.map((time) => ({
       time,
       available: !bookedTimes.has(time),
     }));
