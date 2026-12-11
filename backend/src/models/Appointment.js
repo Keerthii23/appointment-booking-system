@@ -57,7 +57,7 @@ const appointmentSchema = new mongoose.Schema(
 // This unique index also prevents race-condition double bookings.
 appointmentSchema.index(
   { serviceId: 1, appointmentDate: 1, appointmentTime: 1 },
-  { unique: true, name: 'unique_service_appointment_slot' }
+  { unique: true, name: 'unique_service_appointment_slot', partialFilterExpression: { status: { $in: ['Confirmed', 'Pending'] } } }
 );
 
 const Appointment = mongoose.model('Appointment', appointmentSchema);
