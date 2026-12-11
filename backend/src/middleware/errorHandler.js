@@ -7,7 +7,13 @@ export const errorHandler = (err, _req, res, _next) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Internal Server Error';
 
-  if (err.name === 'ValidationError') {
+  if (err.type === 'entity.too.large' || err.status === 413) {
+    statusCode = 413;
+    message = 'Request body is too large. Please reduce the payload size.';
+  } else if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Request body contains invalid JSON.';
+  } else if (err.name === 'ValidationError') {
     statusCode = 400;
     message = Object.values(err.errors)
       .map((val) => val.message)
