@@ -16,6 +16,14 @@ test('admin appointment list rejects invalid pagination values', async () => {
   assert.equal(res.statusCode, 400);
 });
 
+test('admin appointment list rejects page and limit products beyond safe integer precision', async () => {
+  const res = response();
+  await listAllAppointments({
+    query: { page: '9007199254740991', limit: '2' },
+  }, res, () => {});
+  assert.equal(res.statusCode, 400);
+});
+
 test('admin appointment list returns paginated records and totals', async () => {
   const originalFind = Appointment.find;
   const originalCountDocuments = Appointment.countDocuments;
