@@ -19,6 +19,28 @@ export const listAllAppointments = async (req, res, next) => {
       }
       filter.status = req.query.status;
     }
+    const { fromDate, toDate } = req.query;
+    const isValidDate = (value) => {
+      if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+      const parsed = new Date(`${value}T00:00:00.000Z`);
+      return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+    };
+    if (fromDate !== undefined && !isValidDate(fromDate)) {
+      return res.status(400).json({ status: 'error', message: 'fromDate must be a valid YYYY-MM-DD date.' });
+    }
+    if (toDate !== undefined && !isValidDate(toDate)) {
+      return res.status(400).json({ status: 'error', message: 'toDate must be a valid YYYY-MM-DD date.' });
+    }
+    if (fromDate && toDate && fromDate > toDate) {
+      return res.status(400).json({ status: 'error', message: 'fromDate cannot be later than toDate.' });
+    }
+    if (fromDate || toDate) {
+      filter.appointmentDate = {
+        ...(fromDate && { $gte: fromDate }),
+        ...(toDate && { $lte: toDate }),
+      };
+    }
+
     const rawPage = req.query.page ?? '1';
     const rawLimit = req.query.limit ?? '20';
     if (!/^[0-9]+$/.test(String(rawPage)) || !/^[0-9]+$/.test(String(rawLimit))) {
