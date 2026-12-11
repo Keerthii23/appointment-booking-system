@@ -1,8 +1,8 @@
 const ALLOWED_NEXT_STATUSES = {
-  Pending: ['Pending'],
-  Confirmed: ['Pending', 'Confirmed'],
-  Completed: ['Confirmed', 'Completed'],
-  Cancelled: ['Pending', 'Confirmed', 'Cancelled'],
+  Pending: ['Pending', 'Confirmed', 'Cancelled'],
+  Confirmed: ['Confirmed', 'Completed', 'Cancelled'],
+  Completed: ['Completed'],
+  Cancelled: ['Cancelled'],
 };
 
 export const getAllowedNextStatuses = (currentStatus) =>
