@@ -65,3 +65,15 @@ export const cancelAppointment = (appointmentId) =>
   request(`/appointments/${encodeURIComponent(appointmentId)}/cancel`, {
     method: 'PATCH',
   }, true);
+
+export const getAdminAppointments = async (status = '') => {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  const response = await request(`/admin/appointments${query}`, {}, true);
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const updateAdminAppointmentStatus = (appointmentId, status) =>
+  request(`/admin/appointments/${encodeURIComponent(appointmentId)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  }, true);
