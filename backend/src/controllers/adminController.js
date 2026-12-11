@@ -90,7 +90,7 @@ export const updateAppointmentStatus = async (req, res, next) => {
     const appointment = await Appointment.findOneAndUpdate(
       { _id: id, status: { $in: ALLOWED_PREVIOUS_STATUSES[status] } },
       { $set: { status } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
     if (!appointment) {
       const exists = await Appointment.exists({ _id: id });

@@ -174,7 +174,7 @@ export const cancelAppointment = async (req, res, next) => {
     const appointment = await Appointment.findOneAndUpdate(
       { _id: id, userId: req.user.id, status: { $in: ['Confirmed', 'Pending'] } },
       { $set: { status: 'Cancelled' } },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!appointment) {

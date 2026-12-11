@@ -37,7 +37,7 @@ test('admin status update permits a confirmed appointment to complete', async ()
   Appointment.findOneAndUpdate = async (filter, update, options) => {
     assert.deepEqual(filter.status, { $in: ['Confirmed', 'Completed'] });
     assert.deepEqual(update, { $set: { status: 'Completed' } });
-    assert.equal(options.new, true);
+    assert.equal(options.returnDocument, 'after');
     return { _id: filter._id, status: 'Completed' };
   };
 

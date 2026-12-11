@@ -16,12 +16,10 @@ jobs:
           node-version: 22
       - name: Install backend dependencies
         working-directory: backend
-        run: npm install
-      - name: Report backend dependency vulnerabilities
+        run: npm ci
+      - name: Audit backend dependencies
         working-directory: backend
-        run: |
-          npm audit --json > npm-audit.json || true
-          node --input-type=module -e "import fs from 'node:fs'; const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8')); console.log(JSON.stringify({metadata: report.metadata?.vulnerabilities, advisories: Object.entries(report.vulnerabilities ?? {}).map(([name, item]) => ({name, severity: item.severity, direct: item.isDirect, range: item.range, fixAvailable: item.fixAvailable, via: item.via.map(v => typeof v === 'string' ? v : {title: v.title, url: v.url, range: v.range})}))}, null, 2));"
+        run: npm audit --audit-level=low
       - name: Run backend tests
         working-directory: backend
         run: npm test
