@@ -59,6 +59,12 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Supports admin listings filtered by status while preserving chronological pagination.
+appointmentSchema.index(
+  { status: 1, appointmentDate: 1, appointmentTime: 1, _id: 1 },
+  { name: 'admin_status_appointment_schedule' }
+);
+
 // Supports the customer history query and its newest-first sort without a blocking in-memory sort.
 appointmentSchema.index({ userId: 1, createdAt: -1, _id: -1 }, { name: 'customer_appointment_history' });
 
