@@ -9,5 +9,7 @@ export const securityHeaders = (_req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+  // API responses contain account data and live availability; do not cache them.
+  res.setHeader('Cache-Control', 'no-store');
   next();
 };

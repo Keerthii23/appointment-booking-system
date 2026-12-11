@@ -16,5 +16,6 @@ test('securityHeaders sets conservative browser security headers and continues',
   assert.equal(headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
   assert.equal(headers.get('Permissions-Policy'), 'camera=(), microphone=(), geolocation=()');
   assert.equal(headers.get('Cross-Origin-Resource-Policy'), 'same-site');
+  assert.equal(headers.get('Cache-Control'), 'no-store');
   assert.equal(nextCalled, true);
 });
