@@ -28,7 +28,8 @@ export const listAllAppointments = async (req, res, next) => {
     const page = Number(rawPage);
     const limit = Number(rawLimit);
     if (!Number.isSafeInteger(page) || page < 1 ||
-        !Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+        !Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+        !Number.isSafeInteger((page - 1) * limit)) {
       return res.status(400).json({ status: 'error', message: 'Page must be positive and limit must be between 1 and 100.' });
     }
 
