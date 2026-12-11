@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
-import { getAppointments } from '../services/api.js';
+import { cancelAppointment, getAppointments } from '../services/api.js';
 import '../styles/DashboardPage.css';
 
 const UPCOMING_STATUSES = new Set(['Confirmed', 'Pending']);
@@ -11,6 +11,7 @@ function DashboardPage({ onLogout }) {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cancellingId, setCancellingId] = useState('');
 
   const fetchAppointments = useCallback(async () => {
     setLoading(true);
@@ -28,6 +29,21 @@ function DashboardPage({ onLogout }) {
   useEffect(() => {
     fetchAppointments();
   }, [fetchAppointments]);
+
+  const handleCancelAppointment = async (appointmentId) => {
+    const confirmed = window.confirm('Are you sure you want to cancel this appointment?');
+    if (!confirmed) return;
+    setCancellingId(appointmentId);
+    setError('');
+    try {
+      await cancelAppointment(appointmentId);
+      await fetchAppointments();
+    } catch (err) {
+      setError(err.message || 'Unable to cancel this appointment.');
+    } finally {
+      setCancellingId('');
+    }
+  };
 
   const upcomingAppointments = appointments.filter((apt) =>
     UPCOMING_STATUSES.has(apt.status)
@@ -148,13 +164,22 @@ function DashboardPage({ onLogout }) {
                     {apt.appointmentTime}
                   </p>
                 </div>
-                <span
-                  className={`status-badge status-${(
-                    apt.status || 'Confirmed'
-                  ).toLowerCase()}`}
-                >
-                  {apt.status || 'Confirmed'}
-                </span>
+                <div className="appointment-actions">
+                  <span
+                    className={`status-badge status-${(
+                      apt.status || 'Confirmed'
+                    ).toLowerCase()}`}
+                  >
+                    {apt.status || 'Confirmed'}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    disabled={cancellingId === (apt._id || apt.id)}
+                    onClick={() => handleCancelAppointment(apt._id || apt.id)}
+                  >
+                    {cancellingId === (apt._id || apt.id) ? 'Cancelling...' : 'Cancel'}
+                  </Button>
+                </div>
               </Card>
             ))}
           </div>
