@@ -51,7 +51,8 @@ test('requireAuth rejects expired tokens', () => {
 
 test('requireAuth rejects tokens with a modified signature', () => {
   const token = createToken({ sub: 'user-123', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600 });
-  const { res, continued } = invoke(`Bearer ${token.slice(0, -1)}x`);
+  const corruptedSignature = `${token.slice(0, token.lastIndexOf('.') + 1)}${token[token.lastIndexOf('.') + 1] === 'A' ? 'B' : 'A'}${token.slice(token.lastIndexOf('.') + 2)}`;
+  const { res, continued } = invoke(`Bearer ${corruptedSignature}`);
   assert.equal(res.statusCode, 401);
   assert.equal(continued, false);
 });
