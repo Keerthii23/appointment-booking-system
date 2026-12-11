@@ -34,6 +34,7 @@ const publicUser = (user) => ({
   fullName: user.fullName,
   email: user.email,
   phone: user.phone,
+  role: user.role || 'customer',
 });
 
 export const register = async (req, res, next) => {
