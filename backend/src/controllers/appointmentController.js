@@ -13,9 +13,10 @@ const BASE_TIME_SLOTS = ['09:00', '09:45', '10:30', '11:15', '13:00', '13:45', '
 export const createAppointment = async (req, res, next) => {
   try {
     const { serviceId, serviceName, appointmentDate, appointmentTime } = req.body;
-    if (!serviceId?.trim() || !serviceName?.trim() ||
-        !DATE_REGEX.test(appointmentDate || '') ||
-        !TIME_REGEX.test(appointmentTime || '')) {
+    if (typeof serviceId !== 'string' || !serviceId.trim() || serviceId.trim().length > 100 ||
+        typeof serviceName !== 'string' || !serviceName.trim() || serviceName.trim().length > 120 ||
+        typeof appointmentDate !== 'string' || !DATE_REGEX.test(appointmentDate) ||
+        typeof appointmentTime !== 'string' || !TIME_REGEX.test(appointmentTime)) {
       return res.status(400).json({
         status: 'error',
         message: 'Service, a valid date (YYYY-MM-DD), and a valid time (HH:mm) are required.',
