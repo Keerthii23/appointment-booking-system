@@ -23,6 +23,10 @@ export const errorHandler = (err, _req, res, _next) => {
     message = `Invalid ${err.path}: ${err.value}`;
   }
 
+  if (statusCode >= 500 && env.nodeEnv !== 'development') {
+    message = 'Internal Server Error';
+  }
+
   res.status(statusCode).json({
     status: 'error',
     message,
