@@ -5,6 +5,8 @@ import { getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppoin
 import { getAllowedNextStatuses } from '../utils/appointmentStatus.js';
 import '../styles/DashboardPage.css';
 
+const STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
+
 function AdminDashboardPage({ onLogout }) {
   const [appointments, setAppointments] = useState([]);
   const [filter, setFilter] = useState('');
@@ -97,7 +99,7 @@ function AdminDashboardPage({ onLogout }) {
             Filter by status{' '}
             <select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
               <option value="">All statuses</option>
-              {getAllowedNextStatuses(appointment.status).map((status) => <option key={status} value={status}>{status}</option>)}
+              {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
             </select>
           </label>
           <label>From date <input type="date" value={fromDate} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} /></label>
@@ -129,7 +131,7 @@ function AdminDashboardPage({ onLogout }) {
                     disabled={updatingId === appointment._id}
                     onChange={(event) => changeStatus(appointment._id, event.target.value)}
                   >
-                    {STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+                    {getAllowedNextStatuses(appointment.status).map((status) => <option key={status} value={status}>{status}</option>)}
                   </select>
                 </div>
               </Card>
