@@ -62,6 +62,21 @@ test('createAppointment rejects a non-ISO appointment date', async () => {
   assert.match(res.body.message, /YYYY-MM-DD/);
 });
 
+test('createAppointment rejects impossible calendar dates before database access', async () => {
+  const res = createMockRes();
+  await createAppointment({
+    body: {
+      serviceId: 'general-health-checkup',
+      serviceName: 'General Health Check-up',
+      appointmentDate: '2026-02-30',
+      appointmentTime: '10:30',
+    },
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /valid current or future date/);
+});
+
 test('createAppointment rejects an invalid 24-hour time', async () => {
   const res = createMockRes();
   await createAppointment({
@@ -254,6 +269,23 @@ test('getAppointmentAvailability validates the requested date and service', asyn
   await getAppointmentAvailability({ query: { serviceId: '', date: '2026-12-20' } }, res, () => {});
   assert.equal(res.statusCode, 400);
   assert.match(res.body.message, /service ID and date/);
+});
+
+test('getAppointmentAvailability rejects impossible calendar dates before querying MongoDB', async () => {
+  const originalFind = Appointment.find;
+  let queried = false;
+  Appointment.find = () => { queried = true; throw new Error('Invalid dates must not query MongoDB'); };
+  try {
+    const res = createMockRes();
+    await getAppointmentAvailability({
+      query: { serviceId: 'general-health-checkup', date: '2026-02-30' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /valid calendar date/);
+    assert.equal(queried, false);
+  } finally {
+    Appointment.find = originalFind;
+  }
 });
 
 test('getAppointmentAvailability rejects service IDs outside the catalog before querying MongoDB', async () => {
