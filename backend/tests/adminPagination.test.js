@@ -37,7 +37,7 @@ test('admin appointment list returns paginated records and totals', async () => 
       return {
         skip(value) {
           skipValue = value;
-          return { limit(value2) { limitValue = value2; return Promise.resolve(appointments); } };
+          return { limit(value2) { limitValue = value2; return { lean: () => Promise.resolve(appointments) }; } };
         },
       };
     },
@@ -83,7 +83,7 @@ test('admin appointment list applies inclusive date range filters', async () => 
     capturedFilter = filter;
     return {
       sort() {
-        return { skip() { return { limit: async () => [] }; } };
+        return { skip() { return { limit() { return { lean: async () => [] }; } }; } };
       },
     };
   };
