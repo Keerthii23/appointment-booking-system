@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Layout from './components/layout/Layout.jsx';
 import BookingPage from './pages/BookingPage.jsx';
+import AdminDashboardPage from './pages/AdminDashboardPage.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -30,6 +31,11 @@ function App() {
   const renderPage = () => {
     if (route === '#register') return <RegisterPage onAuthenticated={handleAuthenticated} />;
     if (route === '#login') return <LoginPage onAuthenticated={handleAuthenticated} />;
+    if (route === '#admin') {
+      if (!session) return <LoginPage onAuthenticated={handleAuthenticated} />;
+      if (session.user?.role !== 'admin') return <DashboardPage onLogout={handleLogout} />;
+      return <AdminDashboardPage onLogout={handleLogout} />;
+    }
     if (route === '#dashboard') {
       return session ? <DashboardPage onLogout={handleLogout} /> : <LoginPage onAuthenticated={handleAuthenticated} />;
     }
