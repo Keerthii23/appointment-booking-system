@@ -28,3 +28,16 @@ test('public availability route remains outside the authenticated appointment ro
     'public availability must be registered before authentication middleware'
   );
 });
+
+test('all customer appointment routes are registered after authentication middleware', () => {
+  const authIndex = appointmentRoutes.stack.findIndex((layer) => !layer.route);
+  const privateRoutes = appointmentRoutes.stack.filter(
+    (layer) => layer.route && layer.route.path !== '/availability'
+  );
+
+  assert.ok(authIndex >= 0);
+  assert.ok(privateRoutes.length > 0);
+  for (const route of privateRoutes) {
+    assert.ok(appointmentRoutes.stack.indexOf(route) > authIndex);
+  }
+});
