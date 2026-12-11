@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRateLimiter } from '../src/middleware/rateLimiter.js';
+import { availabilityRateLimiter, createRateLimiter } from '../src/middleware/rateLimiter.js';
 
 const invoke = (limiter, ip = '192.0.2.10') => {
   const headers = {};
@@ -112,4 +112,21 @@ test('rate limiter supports a custom key generator for shared client identities'
   assert.equal(invokeWithClientId('customer-1').continued, true);
   assert.equal(invokeWithClientId('customer-2').continued, true);
   assert.equal(invokeWithClientId('customer-1').res.statusCode, 429);
+});
+
+test('public availability limiter allows 60 requests per client and blocks the next request', () => {
+  const clientIp = '198.51.100.82';
+  let last;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    last = invoke(availabilityRateLimiter, clientIp);
+    assert.equal(last.continued, true);
+  }
+
+  assert.equal(last.headers['RateLimit-Limit'], '60');
+  assert.equal(last.headers['RateLimit-Remaining'], '0');
+
+  const blocked = invoke(availabilityRateLimiter, clientIp);
+  assert.equal(blocked.continued, false);
+  assert.equal(blocked.res.statusCode, 429);
+  assert.equal(blocked.headers['Retry-After'] !== undefined, true);
 });
