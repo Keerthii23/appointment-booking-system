@@ -37,3 +37,24 @@ test('registration and login use separate rate limiters before their controllers
 
   assert.notEqual(registrationRateLimiter, loginRateLimiter);
 });
+
+test('registration traffic cannot exhaust the login rate-limit bucket', () => {
+  const invoke = (limiter) => {
+    const res = {
+      statusCode: 200,
+      set() { return this; },
+      status(code) { this.statusCode = code; return this; },
+      json() { return this; },
+    };
+    let continued = false;
+    limiter({ ip: '198.51.100.91' }, res, () => { continued = true; });
+    return { res, continued };
+  };
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    assert.equal(invoke(registrationRateLimiter).continued, true);
+  }
+
+  assert.equal(invoke(registrationRateLimiter).res.statusCode, 429);
+  assert.equal(invoke(loginRateLimiter).continued, true);
+});
