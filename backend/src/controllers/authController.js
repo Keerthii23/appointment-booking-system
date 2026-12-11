@@ -1,24 +1,10 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHmac } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHmac } from 'node:crypto';
 import User from '../models/User.js';
 import { env } from '../config/env.js';
+import { hashPassword, verifyPassword } from '../utils/password.js';
 
-const scrypt = promisify(scryptCallback);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[+]?[\d\s()-]{7,15}$/;
-
-const hashPassword = async (password, salt = randomBytes(16).toString('hex')) => {
-  const derived = await scrypt(password, salt, 64);
-  return { salt, hash: derived.toString('hex') };
-};
-
-const verifyPassword = async (password, stored) => {
-  const [salt, hash] = stored.split(':');
-  if (!salt || !hash) return false;
-  const derived = await scrypt(password, salt, 64);
-  const expected = Buffer.from(hash, 'hex');
-  return expected.length === derived.length && timingSafeEqual(expected, derived);
-};
 
 const createToken = (userId) => {
   if (!env.jwtSecret) throw new Error('JWT_SECRET must be configured before authentication can be used.');
@@ -52,12 +38,12 @@ export const register = async (req, res, next) => {
     const existing = await User.findOne({ email: normalizedEmail });
     if (existing) return res.status(409).json({ status: 'error', message: 'An account with this email already exists.' });
 
-    const credentials = await hashPassword(password);
+    const passwordHash = await hashPassword(password);
     const user = await User.create({
       fullName: fullName.trim(),
       email: normalizedEmail,
       phone: phone.trim(),
-      passwordHash: `${credentials.salt}:${credentials.hash}`,
+      passwordHash,
     });
 
     return res.status(201).json({
