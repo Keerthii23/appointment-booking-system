@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createAppointment,
+  getAppointmentAvailability,
   getAppointmentById,
 } from '../src/controllers/appointmentController.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
@@ -106,5 +107,37 @@ test('createAppointment returns HTTP 409 when the database rejects a duplicate s
   } finally {
     User.findById = originalFindById;
     Appointment.create = originalCreate;
+  }
+});
+
+test('getAppointmentAvailability validates the requested date and service', async () => {
+  const res = createMockRes();
+  await getAppointmentAvailability({ query: { serviceId: '', date: '2026-12-20' } }, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /service ID and date/);
+});
+
+test('getAppointmentAvailability marks database-booked times unavailable', async () => {
+  const originalFind = Appointment.find;
+  Appointment.find = () => ({
+    select() {
+      return {
+        lean: async () => [{ appointmentTime: '09:00' }, { appointmentTime: '10:30' }],
+      };
+    },
+  });
+
+  try {
+    const res = createMockRes();
+    await getAppointmentAvailability({
+      query: { serviceId: 'consultation', date: '2099-12-21' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 200);
+    const morningSlot = res.body.data.slots.find((slot) => slot.time === '09:00');
+    const nextSlot = res.body.data.slots.find((slot) => slot.time === '09:45');
+    assert.equal(morningSlot.available, false);
+    assert.equal(nextSlot.available, true);
+  } finally {
+    Appointment.find = originalFind;
   }
 });

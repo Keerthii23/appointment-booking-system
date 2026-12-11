@@ -290,6 +290,7 @@ function BookingPage({ initialServiceId = '', user }) {
               </div>
               <div className="booking-slots-wrap">
                 <AvailableTimeSlots
+                  serviceId={selectedServiceId}
                   selectedDate={selectedDate}
                   selectedTime={selectedTime}
                   onSelectTime={handleTimeSelect}
