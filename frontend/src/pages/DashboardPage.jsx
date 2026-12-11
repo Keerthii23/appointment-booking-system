@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
 import { cancelAppointment, getAppointmentsPage } from '../services/api.js';
+import { getValidPage } from '../utils/pagination.js';
 import '../styles/DashboardPage.css';
 
 const UPCOMING_STATUSES = new Set(['Confirmed', 'Pending']);
@@ -21,6 +22,11 @@ function DashboardPage({ onLogout }) {
     setError('');
     try {
       const response = await getAppointmentsPage({ page, limit: 10, status: statusFilter });
+      const validPage = getValidPage(page, response.pagination.totalPages);
+      if (validPage !== page) {
+        setPage(validPage);
+        return;
+      }
       setAppointments(response.data);
       setPagination(response.pagination);
     } catch (err) {
