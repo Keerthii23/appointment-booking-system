@@ -344,3 +344,18 @@ test('cancelAppointment preserves 404 for appointments not owned by the user', a
     Appointment.findOne = originalFindOne;
   }
 });
+
+test('getAppointmentAvailability rejects dates in the past before querying MongoDB', async () => {
+  const originalFind = Appointment.find;
+  let queried = false;
+  Appointment.find = () => { queried = true; throw new Error('Database should not be queried'); };
+  try {
+    const res = createMockRes();
+    await getAppointmentAvailability({ query: { serviceId: 'consultation', date: '2000-01-01' } }, res, () => {});
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /today or a future date/);
+    assert.equal(queried, false);
+  } finally {
+    Appointment.find = originalFind;
+  }
+});
