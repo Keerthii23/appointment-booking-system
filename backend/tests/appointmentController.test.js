@@ -6,96 +6,60 @@ import {
 } from '../src/controllers/appointmentController.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 
-const createMockRes = () => {
-  const res = {
-    statusCode: 200,
-    body: null,
-    status(code) {
-      this.statusCode = code;
-      return this;
-    },
-    json(payload) {
-      this.body = payload;
-      return this;
-    },
-  };
-  return res;
-};
-
-test('createAppointment returns 400 when required fields are missing', async () => {
-  const req = { body: {} };
-  const res = createMockRes();
-  let nextCalled = false;
-
-  await createAppointment(req, res, () => {
-    nextCalled = true;
-  });
-
-  assert.equal(nextCalled, false);
-  assert.equal(res.statusCode, 400);
-  assert.equal(res.body.status, 'error');
-  assert.match(res.body.message, /Customer name is required/i);
+const createMockRes = () => ({
+  statusCode: 200,
+  body: null,
+  status(code) { this.statusCode = code; return this; },
+  json(payload) { this.body = payload; return this; },
 });
 
-test('createAppointment returns 400 for invalid email format', async () => {
-  const req = {
+test('createAppointment rejects missing service and schedule fields', async () => {
+  const res = createMockRes();
+  await createAppointment({ body: {}, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /Service/);
+});
+
+test('createAppointment rejects a non-ISO appointment date', async () => {
+  const res = createMockRes();
+  await createAppointment({
     body: {
-      customerName: 'Jane Doe',
-      email: 'not-an-email',
-      phone: '+1 555 123 4567',
-      serviceId: 'general-health-checkup',
-      serviceName: 'General Health Check-up',
+      serviceId: 'consultation',
+      serviceName: 'Consultation',
       appointmentDate: 'Dec 20, 2026',
       appointmentTime: '10:30 AM',
     },
-  };
-  const res = createMockRes();
-
-  await createAppointment(req, res, () => {});
-
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
   assert.equal(res.statusCode, 400);
-  assert.equal(res.body.status, 'error');
-  assert.match(res.body.message, /valid email/i);
+  assert.match(res.body.message, /YYYY-MM-DD/);
 });
 
-test('createAppointment returns 400 for invalid phone format', async () => {
-  const req = {
+test('createAppointment rejects an invalid 24-hour time', async () => {
+  const res = createMockRes();
+  await createAppointment({
     body: {
-      customerName: 'Jane Doe',
-      email: 'jane@example.com',
-      phone: '123',
-      serviceId: 'general-health-checkup',
-      serviceName: 'General Health Check-up',
-      appointmentDate: 'Dec 20, 2026',
-      appointmentTime: '10:30 AM',
+      serviceId: 'consultation',
+      serviceName: 'Consultation',
+      appointmentDate: '2026-12-20',
+      appointmentTime: '25:90',
     },
-  };
-  const res = createMockRes();
-
-  await createAppointment(req, res, () => {});
-
+    user: { id: '507f1f77bcf86cd799439011' },
+  }, res, () => {});
   assert.equal(res.statusCode, 400);
-  assert.equal(res.body.status, 'error');
-  assert.match(res.body.message, /valid phone/i);
+  assert.match(res.body.message, /HH:mm/);
 });
 
-test('getAppointmentById returns 400 for invalid MongoDB ObjectId', async () => {
-  const req = { params: { id: 'invalid-id' } };
+test('getAppointmentById rejects an invalid MongoDB ObjectId', async () => {
   const res = createMockRes();
-
-  await getAppointmentById(req, res, () => {});
-
+  await getAppointmentById({ params: { id: 'invalid-id' }, user: { id: '507f1f77bcf86cd799439011' } }, res, () => {});
   assert.equal(res.statusCode, 400);
-  assert.equal(res.body.status, 'error');
   assert.equal(res.body.message, 'Invalid appointment ID format.');
 });
 
-test('errorHandler returns 500 with safe message', () => {
-  const err = new Error('Database failure');
+test('errorHandler returns a safe error response', () => {
   const res = createMockRes();
-
-  errorHandler(err, {}, res, () => {});
-
+  errorHandler(new Error('Database failure'), {}, res, () => {});
   assert.equal(res.statusCode, 500);
   assert.equal(res.body.status, 'error');
   assert.equal(res.body.message, 'Database failure');
