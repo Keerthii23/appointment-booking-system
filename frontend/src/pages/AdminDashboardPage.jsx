@@ -34,20 +34,23 @@ function AdminDashboardPage({ onLogout }) {
 
   useEffect(() => { loadAppointments(); }, [loadAppointments]);
 
-  useEffect(() => {
-    let active = true;
-    getAdminAppointmentSummary()
-      .then((data) => { if (active) setSummary(data); })
-      .catch((requestError) => { if (active) setError(requestError.message || 'Unable to load appointment summary.'); });
-    return () => { active = false; };
+  const loadSummary = useCallback(async () => {
+    try {
+      const data = await getAdminAppointmentSummary();
+      setSummary(data);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to load appointment summary.');
+    }
   }, []);
+
+  useEffect(() => { loadSummary(); }, [loadSummary]);
 
   const changeStatus = async (id, status) => {
     setUpdatingId(id);
     setError('');
     try {
       await updateAdminAppointmentStatus(id, status);
-      await loadAppointments();
+      await Promise.all([loadAppointments(), loadSummary()]);
     } catch (requestError) {
       setError(requestError.message || 'Unable to update appointment.');
     } finally {
