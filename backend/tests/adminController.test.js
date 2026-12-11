@@ -93,3 +93,80 @@ test('admin appointment summary forwards database errors to error middleware', a
     Appointment.aggregate = originalAggregate;
   }
 });
+
+
+test('admin appointment date range combines with status and applies the same filter to pagination totals', async () => {
+  const originalFind = Appointment.find;
+  const originalCountDocuments = Appointment.countDocuments;
+  let capturedFilter;
+  let capturedSort;
+  let capturedSkip;
+  let capturedLimit;
+  Appointment.find = (filter) => {
+    capturedFilter = filter;
+    return {
+      sort(value) {
+        capturedSort = value;
+        return {
+          skip(value2) {
+            capturedSkip = value2;
+            return {
+              limit(value3) {
+                capturedLimit = value3;
+                return Promise.resolve([{ _id: 'appointment-in-range', status: 'Completed' }]);
+              },
+            };
+          },
+        };
+      },
+    };
+  };
+  Appointment.countDocuments = async (filter) => {
+    assert.deepEqual(filter, capturedFilter);
+    return 1;
+  };
+
+  try {
+    const res = mockResponse();
+    await listAllAppointments({
+      query: {
+        status: 'Completed',
+        fromDate: '2026-12-01',
+        toDate: '2026-12-31',
+        page: '2',
+        limit: '5',
+      },
+    }, res, () => {});
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(capturedFilter, {
+      status: 'Completed',
+      appointmentDate: { $gte: '2026-12-01', $lte: '2026-12-31' },
+    });
+    assert.deepEqual(capturedSort, { appointmentDate: 1, appointmentTime: 1, _id: 1 });
+    assert.equal(capturedSkip, 5);
+    assert.equal(capturedLimit, 5);
+    assert.equal(res.body.pagination.total, 1);
+    assert.equal(res.body.data[0].status, 'Completed');
+  } finally {
+    Appointment.find = originalFind;
+    Appointment.countDocuments = originalCountDocuments;
+  }
+});
+
+test('admin appointment list rejects a reversed date range before querying MongoDB', async () => {
+  const originalFind = Appointment.find;
+  let queried = false;
+  Appointment.find = () => { queried = true; throw new Error('Database should not be queried'); };
+  try {
+    const res = mockResponse();
+    await listAllAppointments({
+      query: { fromDate: '2026-12-20', toDate: '2026-12-01' },
+    }, res, () => {});
+    assert.equal(res.statusCode, 400);
+    assert.match(res.body.message, /fromDate cannot be later than toDate/);
+    assert.equal(queried, false);
+  } finally {
+    Appointment.find = originalFind;
+  }
+});
