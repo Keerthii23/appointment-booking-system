@@ -412,8 +412,8 @@ test('cancelAppointment updates only an active appointment owned by the signed-i
   Appointment.findOneAndUpdate = async (filter, update, options) => {
     capturedFilter = filter;
     assert.deepEqual(update, { $set: { status: 'Cancelled' } });
-    assert.equal(options.returnDocument, 'after');
-    return { _id: '507f1f77bcf86cd799439012', status: 'Cancelled' };
+    assert.equal(options.returnDocument, 'before');
+    return { _id: '507f1f77bcf86cd799439012', userId: '507f1f77bcf86cd799439011', status: 'Confirmed' };
   };
 
   try {
