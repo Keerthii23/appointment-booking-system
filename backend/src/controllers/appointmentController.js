@@ -134,15 +134,7 @@ export const getAppointmentById = async (req, res, next) => {
       return res.status(404).json({ status: 'error', message: 'Appointment not found.' });
     }
 
-    await recordAppointmentAudit({
-      appointment,
-      actorId: req.user.id,
-      actorRole: 'customer',
-      action: 'CANCELLED',
-      previousValues: { status: 'Pending or Confirmed' },
-      newValues: { status: appointment.status },
-    });
-
+    // Reading an appointment is not a state change and must not create a cancellation audit event.
     return res.status(200).json({ status: 'success', data: appointment });
   } catch (error) {
     return next(error);
