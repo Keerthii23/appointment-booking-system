@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
 import User from '../models/User.js';
+import { recordAppointmentAudit } from '../utils/recordAppointmentAudit.js';
 import { SERVICE_CATALOG, isValidService } from '../data/serviceCatalog.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,6 +50,18 @@ export const createAppointment = async (req, res, next) => {
       serviceName: serviceName.trim(),
       appointmentDate,
       appointmentTime,
+    });
+
+    await recordAppointmentAudit({
+      appointment,
+      actorId: user._id,
+      actorRole: 'customer',
+      action: 'BOOKED',
+      newValues: {
+        appointmentDate: appointment.appointmentDate,
+        appointmentTime: appointment.appointmentTime,
+        status: appointment.status,
+      },
     });
 
     return res.status(201).json({ status: 'success', data: appointment });
@@ -120,6 +133,15 @@ export const getAppointmentById = async (req, res, next) => {
     if (!appointment) {
       return res.status(404).json({ status: 'error', message: 'Appointment not found.' });
     }
+
+    await recordAppointmentAudit({
+      appointment,
+      actorId: req.user.id,
+      actorRole: 'customer',
+      action: 'CANCELLED',
+      previousValues: { status: 'Pending or Confirmed' },
+      newValues: { status: appointment.status },
+    });
 
     return res.status(200).json({ status: 'success', data: appointment });
   } catch (error) {
