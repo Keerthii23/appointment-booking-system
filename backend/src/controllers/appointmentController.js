@@ -199,3 +199,107 @@ export const cancelAppointment = async (req, res, next) => {
     return next(error);
   }
 };
+
+
+/**
+ * Reschedule an active appointment owned by the authenticated customer.
+ * The database unique index protects the destination slot against race conditions.
+ */
+export const rescheduleAppointment = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { appointmentDate, appointmentTime } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid appointment ID format.',
+      });
+    }
+
+    if (
+      typeof appointmentDate !== 'string' ||
+      !DATE_REGEX.test(appointmentDate) ||
+      typeof appointmentTime !== 'string' ||
+      !TIME_REGEX.test(appointmentTime)
+    ) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'A valid appointment date (YYYY-MM-DD) and time (HH:mm) are required.',
+      });
+    }
+
+    const selectedDate = new Date(`${appointmentDate}T00:00:00.000Z`);
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (
+      Number.isNaN(selectedDate.getTime()) ||
+      selectedDate.toISOString().slice(0, 10) !== appointmentDate ||
+      appointmentDate < today
+    ) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Appointment date must be a valid current or future date.',
+      });
+    }
+
+    if (
+      selectedDate.getUTCDay() === 0 ||
+      !BASE_TIME_SLOTS.includes(appointmentTime)
+    ) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Please choose a valid appointment time. Bookings are not available on Sundays.',
+      });
+    }
+
+    const appointment = await Appointment.findOneAndUpdate(
+      {
+        _id: id,
+        userId: req.user.id,
+        status: { $in: ['Confirmed', 'Pending'] },
+      },
+      {
+        $set: { appointmentDate, appointmentTime },
+      },
+      {
+        returnDocument: 'after',
+        runValidators: true,
+      }
+    );
+
+    if (!appointment) {
+      const existingAppointment = await Appointment.findOne({
+        _id: id,
+        userId: req.user.id,
+      }).select('status').lean();
+
+      if (!existingAppointment) {
+        return res.status(404).json({
+          status: 'error',
+          message: 'Appointment not found for this account.',
+        });
+      }
+
+      return res.status(409).json({
+        status: 'error',
+        message: `An appointment with status "${existingAppointment.status}" cannot be rescheduled.`,
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Appointment rescheduled successfully.',
+      data: appointment,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        status: 'error',
+        message: 'The selected appointment slot is already booked. Please choose another time.',
+      });
+    }
+
+    return next(error);
+  }
+};
