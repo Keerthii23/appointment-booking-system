@@ -1,5 +1,6 @@
 ﻿import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
+import { notifyAppointmentStatusUpdated } from '../services/appointmentEmailService.js';
 
 const VALID_STATUSES = new Set([
   'Pending',
@@ -298,3 +299,5 @@ export const exportAdminAppointments = async (req, res, next) => {
     return next(error);
   }
 };
+
+
