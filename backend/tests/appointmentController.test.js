@@ -615,3 +615,38 @@ test('getAppointmentById does not create a cancellation audit event when reading
     AppointmentAudit.create = originalAuditCreate;
   }
 });
+
+test('cancelAppointment records the previous and new status in the audit trail', async () => {
+  const originalFindOneAndUpdate = Appointment.findOneAndUpdate;
+  const originalAuditCreate = AppointmentAudit.create;
+  const previousAppointment = {
+    _id: '507f1f77bcf86cd799439012',
+    userId: '507f1f77bcf86cd799439011',
+    status: 'Confirmed',
+  };
+  let auditEvent;
+  Appointment.findOneAndUpdate = async (_filter, _update, options) => {
+    assert.equal(options.returnDocument, 'before');
+    return { ...previousAppointment };
+  };
+  AppointmentAudit.create = async (event) => { auditEvent = event; };
+
+  try {
+    const res = createMockRes();
+    await cancelAppointment({
+      params: { id: previousAppointment._id },
+      user: { id: previousAppointment.userId },
+    }, res, () => {});
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.status, 'Cancelled');
+    assert.equal(auditEvent.action, 'CANCELLED');
+    assert.equal(auditEvent.actorId, previousAppointment.userId);
+    assert.equal(auditEvent.actorRole, 'customer');
+    assert.deepEqual(auditEvent.previousValues, { status: 'Confirmed' });
+    assert.deepEqual(auditEvent.newValues, { status: 'Cancelled' });
+  } finally {
+    Appointment.findOneAndUpdate = originalFindOneAndUpdate;
+    AppointmentAudit.create = originalAuditCreate;
+  }
+});
