@@ -1,5 +1,6 @@
 ﻿import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
+import { recordAppointmentAudit } from '../utils/recordAppointmentAudit.js';
 
 const VALID_STATUSES = new Set([
   'Pending',
@@ -133,7 +134,7 @@ export const updateAppointmentStatus = async (req, res, next) => {
         status: { $in: allowedPrevious }
       },
       { $set: { status } },
-      { returnDocument: 'after' }
+      { returnDocument: 'before' }
     );
 
     if (!appointment) {
@@ -147,6 +148,17 @@ export const updateAppointmentStatus = async (req, res, next) => {
         message: 'Appointment cannot transition from its current status'
       });
     }
+
+    const previousStatus = appointment.status;
+    appointment.status = status;
+    await recordAppointmentAudit({
+      appointment,
+      actorId: req.user.id,
+      actorRole: 'admin',
+      action: 'STATUS_CHANGED',
+      previousValues: { status: previousStatus },
+      newValues: { status },
+    });
 
     return res.status(200).json({
       message: 'Appointment status updated successfully',
