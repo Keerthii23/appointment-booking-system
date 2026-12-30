@@ -408,6 +408,8 @@ test('getAppointmentAvailability marks only active database bookings unavailable
 
 test('cancelAppointment updates only an active appointment owned by the signed-in user', async () => {
   const originalFindOneAndUpdate = Appointment.findOneAndUpdate;
+  const originalAuditCreate = AppointmentAudit.create;
+  AppointmentAudit.create = async () => {};
   let capturedFilter;
   Appointment.findOneAndUpdate = async (filter, update, options) => {
     capturedFilter = filter;
@@ -428,6 +430,7 @@ test('cancelAppointment updates only an active appointment owned by the signed-i
     assert.deepEqual(capturedFilter.status, { $in: ['Confirmed', 'Pending'] });
   } finally {
     Appointment.findOneAndUpdate = originalFindOneAndUpdate;
+    AppointmentAudit.create = originalAuditCreate;
   }
 });
 
