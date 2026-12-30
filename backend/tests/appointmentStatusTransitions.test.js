@@ -35,11 +35,13 @@ test('admin status update returns 409 when a completed appointment is cancelled'
 
 test('admin status update permits a confirmed appointment to complete', async () => {
   const originalFindOneAndUpdate = Appointment.findOneAndUpdate;
+  const originalAuditCreate = AppointmentAudit.create;
+  AppointmentAudit.create = async () => {};
   Appointment.findOneAndUpdate = async (filter, update, options) => {
     assert.deepEqual(filter.status, { $in: ['Confirmed', 'Completed'] });
     assert.deepEqual(update, { $set: { status: 'Completed' } });
-    assert.equal(options.returnDocument, 'after');
-    return { _id: filter._id, status: 'Completed' };
+    assert.equal(options.returnDocument, 'before');
+    return { _id: filter._id, userId: '507f1f77bcf86cd799439012', status: 'Confirmed' };
   };
 
   try {
@@ -47,11 +49,13 @@ test('admin status update permits a confirmed appointment to complete', async ()
     await updateAppointmentStatus({
       params: { id: '507f1f77bcf86cd799439011' },
       body: { status: 'Completed' },
+      user: { id: '507f1f77bcf86cd799439099' },
     }, res, () => {});
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.data.status, 'Completed');
   } finally {
     Appointment.findOneAndUpdate = originalFindOneAndUpdate;
+    AppointmentAudit.create = originalAuditCreate;
   }
 });
 
