@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import adminRoutes from '../src/routes/adminRoutes.js';
 import { requireAuth } from '../src/middleware/requireAuth.js';
@@ -21,13 +21,19 @@ const routes = adminRoutes.stack
     handlers: layer.route.stack.map((routeLayer) => routeLayer.handle),
   }));
 
-test('admin router applies authentication and admin authorization before every endpoint', () => {
+test('admin router protects every endpoint with authentication and admin authorization', () => {
   assert.deepEqual(middleware, [requireAuth, requireAdmin]);
+
   assert.deepEqual(
-    routes.map(({ path, methods }) => ({ path, get: methods.get, patch: methods.patch })),
+    routes.map(({ path, methods }) => ({
+      path,
+      get: methods.get,
+      patch: methods.patch,
+    })),
     [
       { path: '/appointments/summary', get: true, patch: undefined },
       { path: '/appointments', get: true, patch: undefined },
+      { path: '/appointments/:id/history', get: true, patch: undefined },
       { path: '/appointments/:id/status', get: undefined, patch: true },
     ]
   );
@@ -41,6 +47,11 @@ test('admin endpoints expose only their intended controller handlers', () => {
   ]);
 
   for (const route of routes) {
-    assert.deepEqual(route.handlers, [expectedControllers.get(route.path)]);
+    if (route.path === '/appointments/:id/history') {
+      assert.equal(route.handlers.length, 1);
+      assert.equal(route.handlers[0].name, 'getAdminAppointmentHistory');
+    } else {
+      assert.deepEqual(route.handlers, [expectedControllers.get(route.path)]);
+    }
   }
 });
