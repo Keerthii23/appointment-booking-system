@@ -10,6 +10,7 @@ import {
 import { errorHandler } from '../src/middleware/errorHandler.js';
 import Appointment from '../src/models/Appointment.js';
 import User from '../src/models/User.js';
+import AppointmentAudit from '../src/models/AppointmentAudit.js';
 
 const createMockRes = () => ({
   statusCode: 200,
@@ -587,5 +588,30 @@ test('getAppointments applies the requested status without removing the account 
   } finally {
     Appointment.find = originalFind;
     Appointment.countDocuments = originalCountDocuments;
+  }
+});
+
+
+test('getAppointmentById does not create a cancellation audit event when reading a record', async () => {
+  const originalFindOne = Appointment.findOne;
+  const originalAuditCreate = AppointmentAudit.create;
+  const appointment = { _id: '507f1f77bcf86cd799439012', status: 'Confirmed' };
+  let auditWrites = 0;
+  Appointment.findOne = async () => appointment;
+  AppointmentAudit.create = async () => { auditWrites += 1; };
+
+  try {
+    const res = createMockRes();
+    await getAppointmentById({
+      params: { id: appointment._id },
+      user: { id: '507f1f77bcf86cd799439011' },
+    }, res, () => {});
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body.data, appointment);
+    assert.equal(auditWrites, 0, 'a read request must not write a cancellation audit event');
+  } finally {
+    Appointment.findOne = originalFindOne;
+    AppointmentAudit.create = originalAuditCreate;
   }
 });
