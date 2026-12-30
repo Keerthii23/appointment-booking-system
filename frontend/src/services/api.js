@@ -93,3 +93,47 @@ export const updateAdminAppointmentStatus = (appointmentId, status) =>
     method: 'PATCH',
     body: JSON.stringify({ status }),
   }, true);
+
+export const downloadAdminAppointmentsCsv = async ({
+  status = '',
+  fromDate = '',
+  toDate = ''
+} = {}) => {
+  const params = new URLSearchParams();
+
+  if (status) params.set('status', status);
+  if (fromDate) params.set('fromDate', fromDate);
+  if (toDate) params.set('toDate', toDate);
+
+  const session = getSession();
+  const headers = {};
+
+  if (session?.token) {
+    headers.Authorization = `Bearer ${session.token}`;
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/admin/appointments/export.csv?${params.toString()}`,
+    { headers }
+  );
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401) expireSession();
+
+    throw new Error(data.message || 'Unable to export appointments.');
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'appointments.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};

@@ -1,8 +1,9 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
 import User from '../models/User.js';
 import { recordAppointmentAudit } from '../utils/recordAppointmentAudit.js';
 import { SERVICE_CATALOG, isValidService } from '../data/serviceCatalog.js';
+import { notifyAppointmentBooked } from '../services/appointmentEmailService.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_REGEX = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -63,6 +64,8 @@ export const createAppointment = async (req, res, next) => {
         status: appointment.status,
       },
     });
+
+    await notifyAppointmentBooked(appointment);
 
     return res.status(201).json({ status: 'success', data: appointment });
   } catch (error) {
@@ -221,3 +224,4 @@ export const cancelAppointment = async (req, res, next) => {
     return next(error);
   }
 };
+

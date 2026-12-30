@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState, useRef } from 'react';
+﻿import { useCallback, useEffect, useState, useRef } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
-import { getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
+import { downloadAdminAppointmentsCsv, getAdminAppointmentSummary, getAdminAppointmentsPage, updateAdminAppointmentStatus } from '../services/api.js';
 import { getAllowedNextStatuses } from '../utils/appointmentStatus.js';
 import { getValidPage } from '../utils/pagination.js';
 import { createRequestSequence } from '../utils/requestSequence.js';
@@ -14,6 +14,7 @@ function AdminDashboardPage({ onLogout }) {
   const [filter, setFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState('');
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -83,6 +84,22 @@ function AdminDashboardPage({ onLogout }) {
     }
   };
 
+  const exportAppointments = async () => {
+    setExporting(true);
+    setError('');
+
+    try {
+      await downloadAdminAppointmentsCsv({
+        status: filter,
+        fromDate,
+        toDate
+      });
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to export appointments.');
+    } finally {
+      setExporting(false);
+    }
+  };
   return (
     <main className="dashboard">
       <section className="dashboard-welcome">
@@ -119,6 +136,9 @@ function AdminDashboardPage({ onLogout }) {
       <section className="dashboard-section">
         <div className="dashboard-section-header">
           <h2>All Appointments ({pagination.total ?? appointments.length})</h2>
+          <Button variant="secondary" disabled={exporting} onClick={exportAppointments}>
+            {exporting ? 'Exporting...' : 'Export CSV'}
+          </Button>
           <label>
             Filter by status{' '}
             <select value={filter} onChange={(event) => { setFilter(event.target.value); setPage(1); }}>
@@ -141,7 +161,7 @@ function AdminDashboardPage({ onLogout }) {
                 <div className="appointment-info">
                   <h3>{appointment.serviceName}</h3>
                   <p className="appointment-meta">
-                    {appointment.customerName} · {appointment.email} · {appointment.phone}
+                    {appointment.customerName} Â· {appointment.email} Â· {appointment.phone}
                   </p>
                   <p className="appointment-meta">
                     {appointment.appointmentDate} at {appointment.appointmentTime}
@@ -164,7 +184,7 @@ function AdminDashboardPage({ onLogout }) {
         )}
         {!loading && pagination.totalPages > 1 && (
           <div className="dashboard-section-header" aria-label="Admin appointment pagination">
-            <span>Page {pagination.page} of {pagination.totalPages} · {pagination.total} appointments</span>
+            <span>Page {pagination.page} of {pagination.totalPages} Â· {pagination.total} appointments</span>
             <div className="dashboard-nav">
               <Button variant="secondary" disabled={!pagination.hasPreviousPage} onClick={() => setPage((current) => current - 1)}>Previous</Button>
               <Button variant="secondary" disabled={!pagination.hasNextPage} onClick={() => setPage((current) => current + 1)}>Next</Button>
@@ -177,3 +197,4 @@ function AdminDashboardPage({ onLogout }) {
 }
 
 export default AdminDashboardPage;
+
