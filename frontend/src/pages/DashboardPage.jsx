@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
-import { cancelAppointment, getAppointmentsPage } from '../services/api.js';
+import { cancelAppointment, getAppointmentsPage, getAppointmentAvailability, rescheduleAppointment } from '../services/api.js';
 import { getValidPage } from '../utils/pagination.js';
 import { createRequestSequence } from '../utils/requestSequence.js';
 import '../styles/DashboardPage.css';
@@ -14,6 +14,12 @@ function DashboardPage({ onLogout }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancellingId, setCancellingId] = useState('');
+  const [editingId, setEditingId] = useState('');
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [availableSlots, setAvailableSlots] = useState([]);
+  const [selectedTime, setSelectedTime] = useState('');
+  const [slotLoading, setSlotLoading] = useState(false);
+  const [savingReschedule, setSavingReschedule] = useState(false);
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [pagination, setPagination] = useState({ page: 1, totalPages: 0, hasNextPage: false, hasPreviousPage: false });
@@ -60,6 +66,66 @@ function DashboardPage({ onLogout }) {
       setError(err.message || 'Unable to cancel this appointment.');
     } finally {
       setCancellingId('');
+    }
+  };
+
+  const openReschedule = async (appointment) => {
+    const appointmentId = appointment._id || appointment.id;
+    setEditingId(appointmentId);
+    setRescheduleDate(appointment.appointmentDate);
+    setSelectedTime('');
+    setAvailableSlots([]);
+    setError('');
+    setSlotLoading(true);
+    try {
+      const slots = await getAppointmentAvailability(
+        appointment.serviceId,
+        appointment.appointmentDate
+      );
+      setAvailableSlots(slots);
+    } catch (err) {
+      setError(err.message || 'Unable to load available times.');
+    } finally {
+      setSlotLoading(false);
+    }
+  };
+
+  const changeRescheduleDate = async (date) => {
+    setRescheduleDate(date);
+    setSelectedTime('');
+    setAvailableSlots([]);
+    if (!date) return;
+    const appointment = appointments.find(
+      (item) => (item._id || item.id) === editingId
+    );
+    if (!appointment) return;
+
+    setSlotLoading(true);
+    try {
+      const slots = await getAppointmentAvailability(appointment.serviceId, date);
+      setAvailableSlots(slots);
+    } catch (err) {
+      setError(err.message || 'Unable to load available times.');
+    } finally {
+      setSlotLoading(false);
+    }
+  };
+
+  const submitReschedule = async () => {
+    if (!editingId || !rescheduleDate || !selectedTime) return;
+    setSavingReschedule(true);
+    setError('');
+    try {
+      await rescheduleAppointment(editingId, {
+        appointmentDate: rescheduleDate,
+        appointmentTime: selectedTime,
+      });
+      setEditingId('');
+      await fetchAppointments();
+    } catch (err) {
+      setError(err.message || 'Unable to reschedule appointment.');
+    } finally {
+      setSavingReschedule(false);
     }
   };
 
@@ -202,12 +268,67 @@ function DashboardPage({ onLogout }) {
                   </span>
                   <Button
                     variant="secondary"
+                    onClick={() => openReschedule(apt)}
+                    disabled={cancellingId === (apt._id || apt.id) || savingReschedule}
+                  >
+                    Reschedule
+                  </Button>
+                  <Button
+                    variant="secondary"
                     disabled={cancellingId === (apt._id || apt.id)}
                     onClick={() => handleCancelAppointment(apt._id || apt.id)}
                   >
                     {cancellingId === (apt._id || apt.id) ? 'Cancelling...' : 'Cancel'}
                   </Button>
                 </div>
+                {editingId === (apt._id || apt.id) && (
+                  <div className="reschedule-panel">
+                    <h4>Choose a new appointment time</h4>
+                    <label>
+                      New date
+                      <input
+                        type="date"
+                        value={rescheduleDate}
+                        min={new Date().toISOString().slice(0, 10)}
+                        onChange={(event) => changeRescheduleDate(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Available time
+                      <select
+                        value={selectedTime}
+                        onChange={(event) => setSelectedTime(event.target.value)}
+                        disabled={slotLoading}
+                      >
+                        <option value="">
+                          {slotLoading ? 'Loading times...' : 'Select a time'}
+                        </option>
+                        {availableSlots.filter((slot) => slot.available).map((slot) => (
+                          <option key={slot.time} value={slot.time}>{slot.time}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {!slotLoading && availableSlots.every((slot) => !slot.available) && (
+                      <p>No available times for this date.</p>
+                    )}
+                    <div className="reschedule-actions">
+                      <Button
+                        variant="primary"
+                        disabled={!selectedTime || slotLoading || savingReschedule}
+                        onClick={submitReschedule}
+                      >
+                        {savingReschedule ? 'Saving...' : 'Confirm reschedule'}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => setEditingId('')}
+                        disabled={savingReschedule}
+                      >
+                        Close
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </Card>
             ))}
           </div>

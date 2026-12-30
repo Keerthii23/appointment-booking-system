@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createAppointment,
   cancelAppointment,
+  rescheduleAppointment,
   getAppointmentAvailability,
   getAppointments,
   getAppointmentById,
@@ -18,6 +19,7 @@ router.use(requireAuth);
 router.post('/', createAppointment);
 router.get('/', getAppointments);
 router.patch('/:id/cancel', cancelAppointment);
+router.patch('/:id/reschedule', rescheduleAppointment);
 router.get('/:id', getAppointmentById);
 
 export default router;
