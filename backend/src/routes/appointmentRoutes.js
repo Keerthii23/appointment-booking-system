@@ -7,6 +7,7 @@ import {
   getAppointmentById,
 } from '../controllers/appointmentController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { getCustomerAppointmentHistory } from '../controllers/appointmentAuditController.js';
 import { availabilityRateLimiter } from '../middleware/rateLimiter.js';
 
 const router = Router();
@@ -19,5 +20,6 @@ router.post('/', createAppointment);
 router.get('/', getAppointments);
 router.patch('/:id/cancel', cancelAppointment);
 router.get('/:id', getAppointmentById);
+router.get('/:id/history', getCustomerAppointmentHistory);
 
 export default router;

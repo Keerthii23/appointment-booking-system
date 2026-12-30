@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Appointment from '../models/Appointment.js';
+import { recordAppointmentAudit } from '../utils/recordAppointmentAudit.js';
 
 const VALID_STATUSES = new Set(['Confirmed', 'Pending', 'Completed', 'Cancelled']);
 const ALLOWED_PREVIOUS_STATUSES = {
@@ -87,6 +88,7 @@ export const updateAppointmentStatus = async (req, res, next) => {
       return res.status(400).json({ status: 'error', message: 'A valid appointment status is required.' });
     }
 
+    const previousAppointment = await Appointment.findById(id).select('status').lean();
     const appointment = await Appointment.findOneAndUpdate(
       { _id: id, status: { $in: ALLOWED_PREVIOUS_STATUSES[status] } },
       { $set: { status } },
@@ -102,6 +104,15 @@ export const updateAppointmentStatus = async (req, res, next) => {
         message: 'This appointment cannot transition from its current status to the requested status.',
       });
     }
+    await recordAppointmentAudit({
+      appointment,
+      actorId: req.user.id,
+      actorRole: 'admin',
+      action: 'STATUS_CHANGED',
+      previousValues: { status: previousAppointment?.status ?? null },
+      newValues: { status: appointment.status },
+    });
+
     return res.status(200).json({ status: 'success', data: appointment });
   } catch (error) {
     if (error.code === 11000) {
