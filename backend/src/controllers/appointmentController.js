@@ -135,6 +135,17 @@ export const getAppointmentById = async (req, res, next) => {
     }
 
     // Reading an appointment is not a state change and must not create a cancellation audit event.
+    const previousStatus = appointment.status;
+    appointment.status = 'Cancelled';
+    await recordAppointmentAudit({
+      appointment,
+      actorId: req.user.id,
+      actorRole: 'customer',
+      action: 'CANCELLED',
+      previousValues: { status: previousStatus },
+      newValues: { status: 'Cancelled' },
+    });
+
     return res.status(200).json({ status: 'success', data: appointment });
   } catch (error) {
     return next(error);
@@ -194,7 +205,7 @@ export const cancelAppointment = async (req, res, next) => {
     const appointment = await Appointment.findOneAndUpdate(
       { _id: id, userId: req.user.id, status: { $in: ['Confirmed', 'Pending'] } },
       { $set: { status: 'Cancelled' } },
-      { returnDocument: 'after', runValidators: true }
+      { returnDocument: 'before', runValidators: true }
     );
 
     if (!appointment) {
